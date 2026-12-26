@@ -31,11 +31,12 @@ jobs:
       - run: make CXX=${{ matrix.compiler }} test-json
       - name: Audit independent freestanding probe object
         run: |
-          make CXX=${{ matrix.compiler }} arch-object arch-link
+          make CXX=${{ matrix.compiler }} arch-object arch-link workload-object
           python3 tests/audit_arch_object.py build/arch-probe.o x86_64 > build/arch-object-audit.txt
           objdump -dr build/arch-probe.o >> build/arch-object-audit.txt
           python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64 > build/arch-link-audit.txt
-          grep 'PASS:' build/arch-object-audit.txt build/arch-link-audit.txt
+          python3 tests/audit_workload_object.py build/workload-core.o x86_64 build/workload > build/workload-audit.txt
+          grep 'PASS:' build/arch-object-audit.txt build/arch-link-audit.txt build/workload-audit.txt
       - run: make CXX=${{ matrix.compiler }} bench
       - name: Profile the original pipeline
         shell: bash
@@ -53,6 +54,7 @@ jobs:
             build/pipeline-profile.csv
             build/pipeline-profile.txt
             build/arch-object-audit.txt
+            build/workload-audit.txt
             build/arch-link-audit.txt
       - name: AddressSanitizer and UndefinedBehaviorSanitizer
         if: matrix.name == 'Clang'
@@ -142,6 +144,7 @@ jobs:
             "${compiler%g++}objdump" -dr "$build/arch-probe.o"
             timeout 180 "$emulator" "$build/test-arch" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-diagnostic"
+            timeout 180 "$emulator" "$build/test-workload"
             timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-pipeline"
             timeout 180 "$emulator" "$build/pipeline-bench" --verify

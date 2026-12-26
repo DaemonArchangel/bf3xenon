@@ -70,6 +70,13 @@
   trace contract; canonical vector, 2,048 header mutations, continuation and
   unchanged-state validation, frozen clean/fault trace hashes and direct
   reference comparison. [Details](analysis/M2g-diagnostics.md).
+  All four core jobs passed [52022001580](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52022001580).
+- M2h.1: original integrated BXP1 callable probe with caller workspace, clean/
+  fault replays, rollover, 66 rejected arguments, reusable buffer, guards.
+  Local GCC combined relocatable audit: no unresolved names, no writable
+  static state; largest individual frame 1,600 bytes, workspace 8,392 bytes
+  (host ABI). Separate pinned actual Xenon workload compile/partial-link and
+  resource audit added; results pending. [Details](analysis/M2h-workload-probe.md).
 
 ## Reproduction
 ```sh
@@ -80,6 +87,8 @@ make bench
 make pipeline-bench
 make arch-object
 make arch-link
+make workload-object
+python3 tests/audit_workload_object.py build/workload-core.o x86_64 build/workload
 python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64
 ./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
 ```
@@ -90,7 +99,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -105,7 +114,7 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2g cross CI; candidate compiler compile/link gate passed. M2h: integrated original probe, static resource
+Verify M2h.1 core and pinned Xenon CI; resolve unexpected dependencies. M2h: full combined link, static resource
 budgets, soak tests and reproducible physical-test preparation. Continue the
 documented-interface feasibility review concurrently where host-side evidence
 allows it. Defer physical

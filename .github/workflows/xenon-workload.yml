@@ -1,0 +1,87 @@
+name: Pinned Xenon original workload compile
+on:
+  push:
+    paths:
+      - '.github/workflows/xenon-workload.yml'
+      - 'Makefile'
+      - 'src/bot_policy.cpp'
+      - 'src/bot_scheduler.cpp'
+      - 'src/synthetic_workload.cpp'
+      - 'src/snapshot.cpp'
+      - 'src/frame_pipeline.cpp'
+      - 'src/diagnostic.cpp'
+      - 'src/workload_probe.cpp'
+      - 'include/bf3xenon/**'
+      - 'tests/audit_workload_object.py'
+      - 'tests/audit_arch_object.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: docker.io/free60/toolchain@sha256:e22e7f62f110b7cda0ea85d7f581ce4b0efaed58af9b81371ff975fa99616b49
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pull the pinned public compiler
+        run: docker pull --platform linux/amd64 "$IMAGE"
+      - name: Cross-compile and partial-link original workload only
+        shell: bash
+        run: |
+          set -euo pipefail
+          input=$(mktemp -d)
+          output=$(mktemp -d)
+          build=build/xenon-workload
+          mkdir -p "$input/include/bf3xenon" "$input/src" "$build/stack"
+          cp Makefile "$input/"
+          for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe; do
+            cp "src/$name.cpp" "$input/src/"
+            cp "include/bf3xenon/$name.hpp" "$input/include/bf3xenon/"
+          done
+          cp include/bf3xenon/spsc_queue.hpp "$input/include/bf3xenon/"
+          {
+            echo "image=$IMAGE"
+            docker image inspect "$IMAGE" --format 'image_id={{.Id}}'
+            sha256sum "$input/Makefile" "$input"/src/* "$input"/include/bf3xenon/*
+          } > "$build/receipt.txt"
+          docker run --rm --platform linux/amd64 \
+            --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 --user "$(id -u):$(id -g)" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=128m \
+            --mount "type=bind,source=$input,target=/input,readonly" \
+            --mount "type=bind,source=$output,target=/output" \
+            --env HOME=/tmp --entrypoint /bin/sh "$IMAGE" -ceu '
+              export PATH=/usr/local/xenon/bin:/usr/local/xenon/usr/bin:/usr/bin:/bin
+              export LC_ALL=C
+              cd /input
+              xenon-g++ --version
+              xenon-g++ -dumpmachine
+              make -j2 BUILD=/output CXX=xenon-g++ ARCHFLAGS="-mcpu=cell -mtune=cell -m32 -mpowerpc64" workload-object
+            ' 2>&1 | tee -a "$build/receipt.txt"
+          test -d "$output/workload" && test ! -L "$output/workload"
+          test -f "$output/workload-core.o" && test ! -L "$output/workload-core.o"
+          test "$(stat -c '%s' "$output/workload-core.o")" -le 1048576
+          cp -- "$output/workload-core.o" "$build/"
+          for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe; do
+            report="$output/workload/$name.su"
+            test -f "$report" && test ! -L "$report"
+            test "$(stat -c '%s' "$report")" -le 65536
+            cp -- "$report" "$build/stack/"
+          done
+      - name: Audit combined original code, dependencies and stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=build/xenon-workload
+          python3 tests/audit_workload_object.py "$build/workload-core.o" ppc32 "$build/stack" | tee "$build/audit.txt"
+          sha256sum "$build/workload-core.o" >> "$build/receipt.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xenon-original-workload-audit
+          path: build/xenon-workload/*.txt
+          if-no-files-found: warn

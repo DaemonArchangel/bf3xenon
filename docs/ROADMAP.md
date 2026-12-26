@@ -45,11 +45,12 @@ All milestones distinguish independent prototypes from validated title support.
   candidate compiled and linked the original probe; upstream provenance is
   unsigned, so full source-level reproducibility remains unverified. No native
   execution claim.
-- M2g (implemented, pending cross CI): versioned bounded diagnostic/replay record format, exact
+- M2g (passed): versioned bounded diagnostic/replay record format, exact
   replay fingerprint and malformed-input coverage, transport-neutral report
   decoding. Exit: identical clean/fault traces across host and PPC CI with
   bounded memory and deterministic error behavior.
-- M2h (planned): integrate original freestanding probe diagnostics with
+- M2h (in progress): [integrated BXP1 workload probe and compiler gate](../analysis/M2h-workload-probe.md);
+  integrate original freestanding probe diagnostics with
   synthetic workload validation, host-side soak testing, static resource
   budgets, reproducible test package/checksums and a minimal physical test
   checklist. Exit: all actionable host-side checks complete or documented
