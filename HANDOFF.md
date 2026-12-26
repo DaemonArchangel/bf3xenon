@@ -57,7 +57,11 @@
   separate Free60 registry metadata discovery. Local optimized core/JSONL/bench
   and GCC link audit green; 49 additional rejected entry cases. No native
   compiler or retail runtime verified. [Details](analysis/M2f-link-and-toolchain.md).
-  Review new cross CI and discovery receipt before any candidate build.
+  Core [52021432916](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021432916)
+  all green; discovery [52021432878](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021432878)
+  green. Candidate pinned to verified registry manifest identity, with upstream
+  OCI provenance statement (unsigned). Isolated candidate compiler experiment
+  now in separate CI; check its result. Native execution is still unverified.
 
 ## Reproduction
 ```sh

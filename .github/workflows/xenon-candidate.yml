@@ -1,0 +1,81 @@
+name: Pinned public Xenon compiler experiment
+on:
+  push:
+    paths:
+      - '.github/workflows/xenon-candidate.yml'
+      - 'src/arch_probe.cpp'
+      - 'src/arch_entry.cpp'
+      - 'src/arch_link.ld'
+      - 'include/bf3xenon/arch_probe.hpp'
+      - 'tests/audit_arch_object.py'
+      - 'tests/audit_arch_link.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Upstream official public distribution, linux/amd64 child manifest.
+      # The unsigned upstream OCI provenance names source revision 261b721.
+      IMAGE: docker.io/free60/toolchain@sha256:e22e7f62f110b7cda0ea85d7f581ce4b0efaed58af9b81371ff975fa99616b49
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download the pinned candidate
+        run: docker pull --platform linux/amd64 "$IMAGE"
+      - name: Compile only original freestanding source in isolated container
+        shell: bash
+        run: |
+          set -euo pipefail
+          input=$(mktemp -d)
+          output=$(mktemp -d)
+          mkdir -p "$input/include/bf3xenon" "$input/src" build/xenon-candidate
+          cp include/bf3xenon/arch_probe.hpp "$input/include/bf3xenon/"
+          cp src/arch_probe.cpp src/arch_entry.cpp src/arch_link.ld "$input/src/"
+          {
+            echo "image=$IMAGE"
+            docker image inspect "$IMAGE" --format 'image_id={{.Id}}'
+            sha256sum "$input/include/bf3xenon/arch_probe.hpp" "$input"/src/*
+          } > build/xenon-candidate/receipt.txt
+          docker run --rm --platform linux/amd64 \
+            --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 --user "$(id -u):$(id -g)" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=128m \
+            --mount "type=bind,source=$input,target=/input,readonly" \
+            --mount "type=bind,source=$output,target=/output" \
+            --env HOME=/tmp --entrypoint /bin/sh "$IMAGE" -ceu '
+              export PATH=/usr/local/xenon/bin:/usr/local/xenon/usr/bin:/usr/bin:/bin
+              export LC_ALL=C
+              cd /output
+              xenon-g++ --version
+              xenon-g++ -dumpmachine
+              flags="-mcpu=cell -mtune=cell -m32 -mpowerpc64"
+              common="-O2 -std=c++17 -Wall -Wextra -Wpedantic -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-pic -fno-pie"
+              xenon-g++ $flags $common -I/input/include -c /input/src/arch_probe.cpp -o arch-probe.o
+              xenon-g++ $flags $common -I/input/include -c /input/src/arch_entry.cpp -o arch-entry.o
+              xenon-g++ $flags -nostdlib -nostartfiles -nodefaultlibs -no-pie -Wl,-T,/input/src/arch_link.ld -Wl,--build-id=none -Wl,--no-undefined arch-probe.o arch-entry.o -o arch-probe-link.elf
+            ' 2>&1 | tee -a build/xenon-candidate/receipt.txt
+          # Do not run the candidate-built program. Inspect exactly the three
+          # regular output files, using host tools, not container executables.
+          for file in arch-probe.o arch-entry.o arch-probe-link.elf; do
+            test -f "$output/$file" && test ! -L "$output/$file"
+            test "$(stat -c '%s' "$output/$file")" -le 1048576
+            cp -- "$output/$file" "build/xenon-candidate/$file"
+          done
+      - name: Host static audit and reproducibility identifiers
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=build/xenon-candidate
+          python3 tests/audit_arch_object.py "$build/arch-probe.o" ppc32 | tee "$build/object-audit.txt"
+          python3 tests/audit_arch_link.py "$build/arch-probe-link.elf" ppc32 | tee "$build/link-audit.txt"
+          sha256sum "$build/arch-probe.o" "$build/arch-entry.o" "$build/arch-probe-link.elf" >> "$build/receipt.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-xenon-compiler-receipt
+          path: build/xenon-candidate/*.txt
+          if-no-files-found: warn

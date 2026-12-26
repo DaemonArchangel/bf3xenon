@@ -21,8 +21,7 @@ x86-64 static link audit passed. Hosted fixed-vector entry matches the
 canonical 48-byte report and rejects all 48 shorter capacities and a null
 buffer without mutation. The existing 4,126 vectors, 63 rejected bounds,
 pipeline goldens and 21 workload profiles remain green. CI extends link-only
-audit to Clang, PPC32 and mixed-width PPC32. Cross CI is required to finish
-validation; neither host ELF nor QEMU proves the console ABI.
+audit to Clang, PPC32 and mixed-width PPC32. All four core CI jobs passed in [run 52021432916](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021432916), including the PPC32 and mixed-width link audits; neither host ELF nor QEMU proves the console ABI.
 
 ## Public toolchain
 
@@ -61,3 +60,28 @@ interface. No title-specific runtime implementation or reconstruction has
 been attempted. Continue independent M2g diagnostic and replay development
 while M2f toolchain discovery proceeds; there is not yet a physical test
 dependency that blocks all host work.
+
+## Candidate identity and experimental CI
+
+Discovery [52021432878](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021432878)
+passed. Independently retrieved registry manifest/index and config bytes match
+their SHA-256 hashes. The amd64 image manifest is
+`sha256:e22e7f62f110b7cda0ea85d7f581ce4b0efaed58af9b81371ff975fa99616b49`,
+index `sha256:81579a91b7608c284a7d4b6051c1fdd3d89bc01a4b32b060bf1915d1927d14a7`,
+config `sha256:f5569425d9ec1623db52e06d3409b327b2fca6ca7c47f2ec5ba7fad8c398d871`.
+The linked OCI provenance statement
+`sha256:b5ee8888c71efe52fe9ae4eee1afe6fc94c515ce508d911bb976c5b3b7a52704`
+hashes correctly and names the selected manifest as its subject. It declares
+[Free60 revision 261b721f15cb83dbe5d875c07b06130dfc298cc4](https://github.com/Free60Project/libxenon/tree/261b721f15cb83dbe5d875c07b06130dfc298cc4)
+and the repository contains the matching Dockerfile and publishing workflow.
+The statement is not independently signature-verified and does not verify
+all downloaded source dependencies; it supports a pinned candidate experiment,
+not a reproducible from-source supply-chain claim.
+
+The separate candidate workflow uses only that manifest digest, a disposable
+runner, no container network, read-only root, no capabilities, non-root UID,
+bounded resources, read-only copies of four original files and an isolated
+output directory. No checkout, credentials, original game inputs, SDK or
+Docker socket enter the container. Candidate outputs are inspected by host
+readelf and never executed. This is a compiler/link experiment, not a
+console executable or a physical-test prerequisite for independent M2g work.
