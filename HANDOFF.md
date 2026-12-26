@@ -1,56 +1,54 @@
 # BF3Xenon handoff — 2026-12-26
 
-## Current checkpoint: M1 (local validation complete)
-
-- Original project scope: offline bot feasibility on Xbox 360, not
-  cross-platform recompilation.
-- M0: eight owner-supplied XEX2 files inspected and fingerprinted; four exact
-  stored-payload groups. Initial implementation CI passed Linux and macOS:
-  [M0 workflow](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
-- M1: original fixed-capacity scheduler, per-agent state, deterministic
-  synthetic observations, decision-count budget, refresh-bound and replay tests.
-  Capacity 128 is a stress-test choice, not a BF3 player limit.
-- M1: JSONL CLI, bounded retained payload memory, exact 64 KiB reference
-  comparison, parser hardening and deterministic malformed-input tests.
-- Local optimized builds/test suite and ASan/UBSan (LSan disabled) passed.
-  Golden replay digest ce6a390fd9c7d8af. 8,256 scheduler population/budget
-  combinations, 2,340 parser mutations, JSONL and file comparison tests passed.
-  All eight supplied local files still yield four payload groups.
-- 15 synthetic benchmark cases (3.36M timed decisions) measured locally:
-  [raw timing CSV](analysis/M1a-host-benchmark.csv). No Xbox 360 measurements.
-- CI runs tests and benchmarks on Linux/macOS. Verify the M1 workflow result
-  against its implementation commit; configuration alone is not a green run.
+## Current checkpoint: M2a (host-only architecture work)
+- Project scope: offline bot feasibility on Xbox 360, not cross-platform
+  recompilation. Keep original prototypes and metadata separate from retail
+  inputs.
+- Owner is traveling and not ready for hardware tests. Work must continue
+  through host tests, cross-compilation and CI; do not request a console run.
+- M0: eight original XEX2 files inspected/fingerprinted; four unique stored
+  payloads. [M0 CI](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
+- M1: deterministic original bot scheduler, bounded retained XEX payload
+  grouping, JSONL, synthetic benchmarks. Commit 2fd96437556bbfb0a36606c44c5976ac9ec803db
+  [verified green](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52002664539).
+- M2a: original canonical big-endian observation snapshot codec, fixed-capacity
+  SPSC queue with acquire/release publication and wrapping 32-bit tickets,
+  endianness/pointer-width probe, serialized replay matching M1 golden digest.
+  Local optimized tests, existing JSONL checks and C++ ASan/UBSan tests passed
+  (LSan disabled); 129 batch sizes, 100,000 threaded FIFO records.
+- CI now includes generic PPC32/PPC64 Linux cross-build + QEMU execution
+  with text artifact per target; check actual M2a CI before reporting green.
+  Local host lacks PowerPC cross-compiler and QEMU.
 
 ## Reproduction
-
 ```sh
 make -j2 test
-make test-json    # Python 3
+make test-json
 make bench
 ./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
 ```
-
-Use unchanged local inputs; never commit them. Expected JSONL summary for the
-provided files is eight successes, zero failures and four payload groups.
-The exact M0 fingerprints remain in analysis/xex_inventory.tsv.
+For cross tools and commands see analysis/M2a-portability.md. All inputs remain
+unchanged and out of Git. Expected XEX summary is eight successes, zero
+failures and four payload groups. M0 fingerprints in analysis/xex_inventory.tsv;
+M1 timing data in analysis/M1a-host-benchmark.csv.
 
 ## Read first
-AGENTS.md; analysis/M0-xex-feasibility.md; analysis/M1-validation.md;
-docs/ROADMAP.md; include/bf3xenon/bot_scheduler.hpp and xex.hpp.
+AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
+analysis/M1-validation.md; analysis/M2a-portability.md;
+include/bf3xenon/snapshot.hpp and spsc_queue.hpp.
 
 ## Limitations
-No decrypted images, signature validation, proven runtime load order, access
-to a game runtime, offline multiplayer integration interfaces, or console
-execution. Bot policy only produces generic intents from synthetic observations.
-It has no actual navigation/physics/perception or title ABI adapter.
-The parser is metadata-only, not a complete format validator. Each current
-file still loads whole (128 MiB cap); prior payloads are reread in chunks as
-needed. Keep files immutable; same-size concurrent modification is not fully
-detected. Timing benchmarks only measure the independent scheduler on a host,
-not a full AI stack or console performance. License remains owner decision.
+No decrypted game image, verified load order, signature validation, in-game
+runtime interfaces, or actual Xbox 360 execution. The bot scheduler and wire
+format are independent original research artifacts; no actual navigation,
+physics, game perception or title ABI adapter. Snapshot records are not title
+ABI structures. SPSC is exactly one producer and one consumer; threaded test
+is not a data-race proof. The XEX parser is metadata-only; inputs must remain
+unchanged during the run. Host and emulation timings are not Xenon timings.
+No proprietary SDK, actual console toolchain, console executable packaging or
+license decision in this batch.
 
-## Next work: M2
-Investigate an independently authorized native-console homebrew toolchain.
-Build original endian/alignment/ABI/timing probes and a console-friendly
-synthetic-decision workload. Verify toolchain and runtime on real hardware
-before making claims about Xenon performance or offline integration.
+## Next work
+Verify PPC CI, expand deterministic synthetic workload and portable interfaces,
+test boundary cases on host. Native homebrew runtime and console tests remain
+deferred until owner returns and explicitly becomes ready.

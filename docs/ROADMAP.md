@@ -22,7 +22,13 @@ All milestones distinguish independent prototypes from validated title support.
   explicit update budget, no claim of retail runtime integration.
 - Results: [M1 validation](../analysis/M1-validation.md). Native console validation remains M2.
 
-## M2 — native console research
+## M2 — architecture validation (hardware deferred)
+- M2a: original snapshot wire format, bounded SPSC queue, endian/ABI probe and
+  cross-target Linux PowerPC QEMU jobs. See [M2a validation](../analysis/M2a-portability.md).
+- The owner is traveling: continue host-side development and CI without
+  requesting console testing. Generic Linux PPC execution does not validate
+  the actual console ABI or hardware timings.
+- Native console research below remains deferred until hardware is available.
 - Evaluate toolchains for original homebrew code on the Xbox 360 Xenon target;
   independently validate endianness, memory alignment, ABI and timing.
 - Use original synthetic bot workloads to measure CPU/memory budgets on a

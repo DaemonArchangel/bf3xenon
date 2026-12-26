@@ -33,6 +33,9 @@ Preserve the supplied binaries unchanged outside the repository.
 - Update HANDOFF.md at each milestone and include commands, results, limitations,
   and the next gate. Update ROADMAP.md if the plan changes.
 - CI must not fetch or use copyrighted title material.
+- Owner is traveling: keep work host-side until explicitly available for
+  hardware validation. Label Linux PowerPC emulation as an ISA/ABI proxy,
+  not native Xenon execution or console timing evidence.
 - No project license has been selected; do not add one without owner direction.
 
 ## Repository map

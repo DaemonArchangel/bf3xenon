@@ -4,7 +4,7 @@ CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic
 BUILD := build
 
-.PHONY: all test test-json bench clean
+.PHONY: all test test-json bench portable-probes clean
 all: $(BUILD)/xex-inspect $(BUILD)/bot-bench
 
 $(BUILD):
@@ -31,10 +31,20 @@ $(BUILD)/bot-bench: src/bot_bench.cpp $(BOT_SRCS) $(BOT_HEADERS) | $(BUILD)
 bench: $(BUILD)/bot-bench
 	./$(BUILD)/bot-bench
 
-test: $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+PORTABLE_SRCS := src/snapshot.cpp
+PORTABLE_HEADERS := include/bf3xenon/snapshot.hpp include/bf3xenon/spsc_queue.hpp
+
+$(BUILD)/test-portable: tests/test_portable.cpp $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -pthread tests/test_portable.cpp $(BOT_SRCS) $(PORTABLE_SRCS) $(LDFLAGS) -o $@
+
+# Build only; invocation can be under a cross-architecture user-mode emulator.
+portable-probes: $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+
+test: $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
+	./$(BUILD)/test-portable
 	./$(BUILD)/xex-inspect --help
 
 test-json: $(BUILD)/xex-inspect

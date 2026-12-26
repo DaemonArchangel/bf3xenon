@@ -16,3 +16,53 @@ jobs:
           if git ls-files | grep -Ei '\.(xex|iso|pe|elf|bin|dump)$'; then
             exit 1
           fi
+  powerpc:
+    # Linux user-mode emulation of original probes, NOT Xbox 360 execution.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ppc32
+            package: g++-powerpc-linux-gnu
+            compiler: powerpc-linux-gnu-g++
+            emulator: qemu-ppc
+            pointer_bytes: 4
+          - name: ppc64
+            package: g++-powerpc64-linux-gnu
+            compiler: powerpc64-linux-gnu-g++
+            emulator: qemu-ppc64
+            pointer_bytes: 8
+    name: Big-endian Linux ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install public Linux cross-toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ${{ matrix.package }} qemu-user
+      - name: Build original probes as static Linux ELF
+        run: |
+          make -j2 BUILD=build/${{ matrix.name }} CXX=${{ matrix.compiler }} LDFLAGS="-static" portable-probes
+      - name: Verify ELF and execute original probes under QEMU
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=build/${{ matrix.name }}
+          emulator=${{ matrix.emulator }}
+          {
+            ${{ matrix.compiler }} --version
+            "$emulator" --version
+            readelf -h "$build/test-portable"
+            timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
+            timeout 180 "$emulator" "$build/test-bot"
+            timeout 180 "$emulator" "$build/test-scheduler"
+            timeout 180 "$emulator" "$build/test-xex"
+          } 2>&1 | tee "$build/validation.txt"
+      - name: Upload text validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-probe-report-${{ matrix.name }}
+          path: build/${{ matrix.name }}/validation.txt
+          if-no-files-found: ignore

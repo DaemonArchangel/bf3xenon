@@ -27,6 +27,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M0 findings](analysis/M0-xex-feasibility.md)
 - [All eight input fingerprints and metadata](analysis/xex_inventory.tsv)
 - [M1 validation](analysis/M1-validation.md)
+- [M2a architecture portability](analysis/M2a-portability.md)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)
@@ -35,3 +36,7 @@ Build and tests are host-portable. Xbox 360 is the intended research target;
 no retail executable modifications or console deployment have been performed.
 The independently authored bot-policy reference operates only on synthetic
 observations and is tested separately from the XEX inspector.
+
+The architecture CI also cross-builds original test probes for big-endian PPC32
+and PPC64 Linux and runs them under QEMU. It does not produce an Xbox 360
+executable. No physical console testing is requested while the owner is away.
