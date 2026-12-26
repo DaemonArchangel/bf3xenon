@@ -16,9 +16,13 @@
   endianness/pointer-width probe, serialized replay matching M1 golden digest.
   Local optimized tests, existing JSONL checks and C++ ASan/UBSan tests passed
   (LSan disabled); 129 batch sizes, 100,000 threaded FIFO records.
-- CI now includes generic PPC32/PPC64 Linux cross-build + QEMU execution
-  with text artifact per target; check actual M2a CI before reporting green.
-  Local host lacks PowerPC cross-compiler and QEMU.
+- Both generic PPC32 and PPC64 Linux emulation jobs **passed**, as did Ubuntu
+  host validation, on implementation commit 44ef7b63867db4d25ba8be733ffbf8ff5b737a58.
+  [Verified M2a workflow](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52007311945);
+  macOS still queued at this verification point. Both PPC jobs report exactly
+  ce6a390fd9c7d8af, canonical byte format, 100,000 FIFO records, and 32-bit
+  index atomics lock-free. Local portable ThreadSanitizer run also passed.
+  Local host lacks PowerPC cross-compiler and QEMU; CI supplied those.
 
 ## Reproduction
 ```sh
@@ -49,6 +53,6 @@ No proprietary SDK, actual console toolchain, console executable packaging or
 license decision in this batch.
 
 ## Next work
-Verify PPC CI, expand deterministic synthetic workload and portable interfaces,
+Monitor final macOS CI, expand deterministic synthetic workload and portable interfaces,
 test boundary cases on host. Native homebrew runtime and console tests remain
 deferred until owner returns and explicitly becomes ready.

@@ -56,9 +56,9 @@ Optimized C++17 Linux/x86-64 build passed:
 - existing 8,256 schedule combinations, 2,340 parser mutations, JSONL tests.
 
 The same new probe and existing C++ tests passed under ASan/UBSan, with
-LeakSanitizer disabled due to the traced execution host. ASan/UBSan are not
-thread race detectors. The threaded FIFO test checks observed synchronization
-behavior, not a formal proof of absence of data races.
+LeakSanitizer disabled due to the traced execution host. The portable probe
+also passed a separate local ThreadSanitizer run without reported races.
+These tests are not a formal proof of absence of data races.
 
 Reported local ABI values:
 
@@ -84,9 +84,26 @@ This is an **ISA and Linux ABI portability proxy**, not native Xbox 360
 execution. Linux user-mode QEMU neither supplies the Xbox 360 OS/ABI nor
 reproduces Xenon cache, memory ordering implementation, vector extension
 details, hardware timings, or graphics. Actual console execution is deferred.
-Local environment does not have the cross-compiler/emulator installed; check
-CI results before reporting successful PPC runs. Do not use QEMU timings as
-console estimates.
+Local environment does not have the cross-compiler/emulator installed. Both
+PPC jobs were separately verified successful for implementation commit
+44ef7b63867db4d25ba8be733ffbf8ff5b737a58 in
+[workflow 52007311945](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52007311945).
+QEMU 8.2.2 executed actual ELF32 and ELF64 big-endian PowerPC Linux binaries.
+Both reported all 129 packet sizes, 100,000 threaded records, 8,256 schedule
+combinations, 2,340 parser mutations and identical replay digest. Ubuntu host
+job also passed; macOS queued at this verification point.
+
+| Metric | QEMU PPC32 Linux | QEMU PPC64 Linux |
+|---|---:|---:|
+| Native endian | big | big |
+| Pointer bytes | 4 | 8 |
+| Agent state bytes | 24 | 24 |
+| Scheduler bytes | 3,096 | 3,104 |
+| Snapshot bytes | 1,040 | 1,040 |
+| 32-bit queue index atomics reported lock-free | yes | yes |
+| Replay digest | ce6a390fd9c7d8af | ce6a390fd9c7d8af |
+
+Do not use QEMU timings as console estimates.
 
 Public reference documentation:
 - [QEMU user-mode emulation](https://www.qemu.org/docs/master/user/)
