@@ -13,8 +13,10 @@
   all eight local XEX files returned four payload groups with no parse errors.
 - ASan/UBSan parser and actual-input tests passed with leak detection disabled,
   because LeakSanitizer cannot run under this host's tracing environment.
-- Public CI configuration builds and runs synthetic tests on Ubuntu and macOS.
-  Check actual CI separately; configuration is not proof of a green run.
+- Public CI passed on Ubuntu and macOS for implementation commit
+  `e4329eef73f8fc16a0ffbdabe9b48330132aa7e4`. Both jobs passed compilation,
+  synthetic tests, and the tracked-executable guard.
+  [Verified run](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
 
 ## Reproduction
 ```sh
@@ -41,5 +43,5 @@ keeps one copy per unique file, capped at 128 MiB per input. License still open.
 ## Next work
 M1: expand structured reporting and bounded-memory batches, strengthen synthetic
 coverage, and add original bot-observation/intent simulation and update-budget
-tests. Confirm public CI. Then pursue native-console original workload tests
+tests. Keep public CI green. Then pursue native-console original workload tests
 using independently authorized toolchains (M2).
