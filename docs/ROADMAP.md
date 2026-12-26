@@ -32,6 +32,10 @@ All milestones distinguish independent prototypes from validated title support.
   goldens; stopped-world lifecycle and reconfiguration testing across every
   synthetic population size and health threshold.
   [M2c results](../analysis/M2c-recovery.md).
+- M2d: independent pipeline workload profiles with exact transport/work
+  reconciliation, local ABI memory budget, stage latency quantiles, and
+  controlled/concurrent backpressure diagnostics. CI reports remain host-side.
+  [M2d results](../analysis/M2d-workload-profile.md).
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not

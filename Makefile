@@ -4,8 +4,8 @@ CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic
 BUILD := build
 
-.PHONY: all test test-json bench portable-probes clean
-all: $(BUILD)/xex-inspect $(BUILD)/bot-bench
+.PHONY: all test test-json bench pipeline-bench portable-probes clean
+all: $(BUILD)/xex-inspect $(BUILD)/bot-bench $(BUILD)/pipeline-bench
 
 $(BUILD):
 	mkdir -p $@
@@ -43,15 +43,22 @@ PIPELINE_HEADERS := include/bf3xenon/frame_pipeline.hpp
 $(BUILD)/test-pipeline: tests/test_pipeline.cpp $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -pthread tests/test_pipeline.cpp $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(LDFLAGS) -o $@
 
-# Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+$(BUILD)/pipeline-bench: src/pipeline_bench.cpp $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -pthread src/pipeline_bench.cpp $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(LDFLAGS) -o $@
 
-test: $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+pipeline-bench: $(BUILD)/pipeline-bench
+	./$(BUILD)/pipeline-bench
+
+# Build only; invocation can be under a cross-architecture user-mode emulator.
+portable-probes: $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+
+test: $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
 	./$(BUILD)/test-portable
 	./$(BUILD)/test-pipeline
+	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 
 test-json: $(BUILD)/xex-inspect

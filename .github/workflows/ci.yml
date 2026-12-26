@@ -30,6 +30,21 @@ jobs:
       - run: make -j2 CXX=${{ matrix.compiler }} test
       - run: make CXX=${{ matrix.compiler }} test-json
       - run: make CXX=${{ matrix.compiler }} bench
+      - name: Profile the original pipeline
+        shell: bash
+        run: |
+          set -euo pipefail
+          make CXX=${{ matrix.compiler }} build/pipeline-bench
+          ./build/pipeline-bench > build/pipeline-profile.csv 2> build/pipeline-profile.txt
+          python3 tests/test_pipeline_profile.py build/pipeline-profile.csv
+          cat build/pipeline-profile.txt
+      - name: Upload host pipeline diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-profile-${{ matrix.name }}
+          path: |
+            build/pipeline-profile.csv
+            build/pipeline-profile.txt
       - name: AddressSanitizer and UndefinedBehaviorSanitizer
         if: matrix.name == 'Clang'
         env:
@@ -49,9 +64,10 @@ jobs:
           fi
           make -j2 BUILD=build/tsan CXX=${{ matrix.compiler }} \
             CXXFLAGS="-O1 -g -std=c++17 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=thread" \
-            build/tsan/test-portable build/tsan/test-pipeline
+            build/tsan/test-portable build/tsan/test-pipeline build/tsan/pipeline-bench
           ./build/tsan/test-portable
           ./build/tsan/test-pipeline
+          ./build/tsan/pipeline-bench --verify
       - name: Reject tracked executable inputs
         run: |
           if git ls-files | grep -Ei '\.(xex|iso|pe|elf|bin|dump)$'; then
@@ -97,6 +113,7 @@ jobs:
             readelf -h "$build/test-portable"
             timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-pipeline"
+            timeout 180 "$emulator" "$build/pipeline-bench" --verify
             timeout 180 "$emulator" "$build/test-bot"
             timeout 180 "$emulator" "$build/test-scheduler"
             timeout 180 "$emulator" "$build/test-xex"

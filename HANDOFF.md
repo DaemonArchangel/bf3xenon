@@ -1,6 +1,6 @@
 # BF3Xenon handoff — 2026-12-26
 
-## Current checkpoint: M2c (host-only recovery and lifecycle validation)
+## Current checkpoint: M2d (host-only workload diagnostics)
 - Owner clarified: exhaust all feasible host-side work before the first
   unavoidable physical Xbox 360 test. The owner is away from the console;
   do not await permission to continue host-side work. Report the precise
@@ -36,6 +36,15 @@
   including Clang ASan/UBSan/TSan:
   [run 52018633175](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52018633175).
   No console hardware validation performed.
+- M2d: separate pipeline-bench profiles seven workloads in serial, controlled
+  burst and threaded modes. Local tests and CSV contract validation green:
+  21 profiles, 43,008 frames, 1,376,256 decisions, 10,936,320 wire bytes,
+  1,792 controlled full events. Fixed reference goldens match. Host ABI
+  pipeline/scheduler/queue sizes 7,368/3,104/4,264 bytes. No runtime struct
+  instrumentation; per-stage timing is informational. All CI lanes run
+  untimed verification; GCC/Clang upload CSV/text reports, Clang sanitizers
+  cover verification. [Details](analysis/M2d-workload-profile.md).
+  Check latest CI for M2d cross-target results.
 
 ## Reproduction
 ```sh
@@ -43,6 +52,7 @@ make -j2 test
 make test-json
 ./build/test-pipeline
 make bench
+make pipeline-bench
 ./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
 ```
 Use unchanged local game inputs; never commit them. Expected XEX inventory
@@ -51,7 +61,7 @@ is eight successes, zero failures and four unique stored payload groups.
 ## Read first
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
-analysis/M2c-recovery.md;
+analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -66,8 +76,8 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-M2c CI green. Continue original host-side deterministic simulation, bounded
-workload diagnostics, integration-contract validation, and public toolchain
+Verify M2d cross CI. Continue original host-side deterministic simulation,
+structured diagnostics/replay contracts, integration-contract validation, and public toolchain
 research/preparation of independent probes where feasible. Defer physical
 execution only. State the actual hardware dependency and proposed minimal
 test when host work can no longer resolve it; do not invent a permission gate.
