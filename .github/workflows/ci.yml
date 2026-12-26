@@ -5,14 +5,19 @@ jobs:
     timeout-minutes: 15
     name: Linux ${{ matrix.name }}
     runs-on: ubuntu-24.04
+    env:
+      LDFLAGS: ${{ matrix.ldflags }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: GCC
             compiler: g++
+            ldflags: ''
           - name: Clang
             compiler: clang++-18
+            # Clang's libstdc++ atomic lock-free queries require libatomic.
+            ldflags: -latomic
     steps:
       - uses: actions/checkout@v4
       - name: Install Clang and sanitizer runtimes
