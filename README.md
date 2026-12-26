@@ -17,6 +17,7 @@ make -j2 test
 make test-json    # optional; Python 3
 make bench        # original synthetic scheduler workload
 make pipeline-bench # host-only pipeline stage and queue diagnostics
+make arch-object    # independent freestanding relocatable object
 ./build/xex-inspect --help
 # Optional: inspect your own locally supplied XEX files (never commit them).
 ./build/xex-inspect --jsonl /path/to/inputs/*.xex
@@ -32,6 +33,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2b integrated pipeline](analysis/M2b-pipeline.md)
 - [M2c concurrent recovery](analysis/M2c-recovery.md)
 - [M2d workload profiling](analysis/M2d-workload-profile.md)
+- [M2e toolchain and freestanding probe](analysis/M2e-toolchain.md)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

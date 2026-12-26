@@ -1,6 +1,6 @@
 # BF3Xenon handoff — 2026-12-26
 
-## Current checkpoint: M2d (host-only workload diagnostics)
+## Current checkpoint: M2e (host-only freestanding architecture probe)
 - Owner clarified: exhaust all feasible host-side work before the first
   unavoidable physical Xbox 360 test. The owner is away from the console;
   do not await permission to continue host-side work. Report the precise
@@ -44,7 +44,15 @@
   instrumentation; per-stage timing is informational. All CI lanes run
   untimed verification; GCC/Clang upload CSV/text reports, Clang sanitizers
   cover verification. [Details](analysis/M2d-workload-profile.md).
-  Check latest CI for M2d cross-target results.
+  M2d [52019704994](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52019704994)
+  all green; PPC32/PPC64 pipeline object sizes 7,360/7,368 bytes.
+- M2e: pinned public Free60 toolchain research and standalone freestanding
+  BXA1 architecture probe, with 4,126 arithmetic/primitive test vectors,
+  63 rejected bounds, canonical report and overlap checks. Local hosted
+  and x86-64 object audit passed; no unresolved runtime/library dependencies.
+  Added Linux PPC ELF and symbol auditing plus a 32-bit ABI/64-bit instruction
+  static-only CI experiment. [Details](analysis/M2e-toolchain.md).
+  Actual Xenon compiler build is next, not verified yet.
 
 ## Reproduction
 ```sh
@@ -53,6 +61,7 @@ make test-json
 ./build/test-pipeline
 make bench
 make pipeline-bench
+make arch-object
 ./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
 ```
 Use unchanged local game inputs; never commit them. Expected XEX inventory
@@ -62,6 +71,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
+analysis/M2e-toolchain.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -76,8 +86,11 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2d cross CI. Continue original host-side deterministic simulation,
-structured diagnostics/replay contracts, integration-contract validation, and public toolchain
-research/preparation of independent probes where feasible. Defer physical
+Verify M2e cross CI. M2f: verified public Xenon toolchain inputs and
+candidate-compiled original probe/executable layout. M2g: bounded structured
+diagnostics/replay contracts. M2h: integrated original probe, static resource
+budgets, soak tests and reproducible physical-test preparation. Continue the
+documented-interface feasibility review concurrently where host-side evidence
+allows it. Defer physical
 execution only. State the actual hardware dependency and proposed minimal
 test when host work can no longer resolve it; do not invent a permission gate.

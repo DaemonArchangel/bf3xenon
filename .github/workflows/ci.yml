@@ -29,6 +29,12 @@ jobs:
         run: ${{ matrix.compiler }} --version
       - run: make -j2 CXX=${{ matrix.compiler }} test
       - run: make CXX=${{ matrix.compiler }} test-json
+      - name: Audit independent freestanding probe object
+        run: |
+          make CXX=${{ matrix.compiler }} arch-object
+          python3 tests/audit_arch_object.py build/arch-probe.o x86_64 > build/arch-object-audit.txt
+          objdump -dr build/arch-probe.o >> build/arch-object-audit.txt
+          grep 'PASS:' build/arch-object-audit.txt
       - run: make CXX=${{ matrix.compiler }} bench
       - name: Profile the original pipeline
         shell: bash
@@ -45,6 +51,7 @@ jobs:
           path: |
             build/pipeline-profile.csv
             build/pipeline-profile.txt
+            build/arch-object-audit.txt
       - name: AddressSanitizer and UndefinedBehaviorSanitizer
         if: matrix.name == 'Clang'
         env:
@@ -86,11 +93,13 @@ jobs:
             compiler: powerpc-linux-gnu-g++
             emulator: qemu-ppc
             pointer_bytes: 4
+            machine: ppc32
           - name: ppc64
             package: g++-powerpc64-linux-gnu
             compiler: powerpc64-linux-gnu-g++
             emulator: qemu-ppc64
             pointer_bytes: 8
+            machine: ppc64
     name: Big-endian Linux ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +109,15 @@ jobs:
           sudo apt-get install --no-install-recommends -y ${{ matrix.package }} qemu-user
       - name: Build original probes as static Linux ELF
         run: |
-          make -j2 BUILD=build/${{ matrix.name }} CXX=${{ matrix.compiler }} LDFLAGS="-static" portable-probes
+          make -j2 BUILD=build/${{ matrix.name }} CXX=${{ matrix.compiler }} LDFLAGS="-static" portable-probes arch-object
+      - name: Static 32-bit ABI with 64-bit instruction eligibility
+        if: matrix.name == 'ppc32'
+        run: |
+          set -euo pipefail
+          make BUILD=build/ppc32-mixed CXX=${{ matrix.compiler }} ARCHFLAGS="-m32 -mcpu=powerpc64 -mpowerpc64" arch-object
+          python3 tests/audit_arch_object.py build/ppc32-mixed/arch-probe.o ppc32 | tee build/ppc32/mixed-object-audit.txt
+          powerpc-linux-gnu-objdump -dr build/ppc32-mixed/arch-probe.o >> build/ppc32/mixed-object-audit.txt
+        shell: bash
       - name: Verify ELF and execute original probes under QEMU
         shell: bash
         run: |
@@ -111,6 +128,10 @@ jobs:
             ${{ matrix.compiler }} --version
             "$emulator" --version
             readelf -h "$build/test-portable"
+            python3 tests/audit_arch_object.py "$build/arch-probe.o" ${{ matrix.machine }}
+            compiler=${{ matrix.compiler }}
+            "${compiler%g++}objdump" -dr "$build/arch-probe.o"
+            timeout 180 "$emulator" "$build/test-arch" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-pipeline"
             timeout 180 "$emulator" "$build/pipeline-bench" --verify
@@ -123,5 +144,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: original-probe-report-${{ matrix.name }}
-          path: build/${{ matrix.name }}/validation.txt
+          path: |
+            build/${{ matrix.name }}/validation.txt
+            build/${{ matrix.name }}/mixed-object-audit.txt
           if-no-files-found: ignore

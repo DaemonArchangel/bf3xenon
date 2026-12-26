@@ -4,7 +4,7 @@ CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic
 BUILD := build
 
-.PHONY: all test test-json bench pipeline-bench portable-probes clean
+.PHONY: all test test-json bench pipeline-bench arch-object portable-probes clean
 all: $(BUILD)/xex-inspect $(BUILD)/bot-bench $(BUILD)/pipeline-bench
 
 $(BUILD):
@@ -49,15 +49,32 @@ $(BUILD)/pipeline-bench: src/pipeline_bench.cpp $(BOT_SRCS) $(BOT_HEADERS) $(POR
 pipeline-bench: $(BUILD)/pipeline-bench
 	./$(BUILD)/pipeline-bench
 
-# Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+# Independent freestanding probe: a relocatable object, never a console image.
+ARCH_SRCS := src/arch_probe.cpp
+ARCH_HEADERS := include/bf3xenon/arch_probe.hpp
+ARCHFLAGS ?=
+ARCH_FREESTANDING := -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables
 
-test: $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+$(BUILD)/arch-probe.o: $(ARCH_SRCS) $(ARCH_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -c $(ARCH_SRCS) -o $@
+
+arch-object: $(BUILD)/arch-probe.o
+
+# Hosted wrapper execution is separate from the audited freestanding object.
+# Respect CXXFLAGS here so ASan/UBSan can instrument the code.
+$(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(LDFLAGS) -o $@
+
+# Build only; invocation can be under a cross-architecture user-mode emulator.
+portable-probes: $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+
+test: $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
 	./$(BUILD)/test-portable
 	./$(BUILD)/test-pipeline
+	./$(BUILD)/test-arch
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 

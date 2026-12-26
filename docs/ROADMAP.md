@@ -36,6 +36,23 @@ All milestones distinguish independent prototypes from validated title support.
   reconciliation, local ABI memory budget, stage latency quantiles, and
   controlled/concurrent backpressure diagnostics. CI reports remain host-side.
   [M2d results](../analysis/M2d-workload-profile.md).
+- M2e: audit public toolchain and create a freestanding architecture probe;
+  verify canonical bytes, integer/atomic primitives, ELF/symbol layout and
+  mixed-width static codegen. [M2e evidence](../analysis/M2e-toolchain.md).
+- M2f (planned): reproducible public Xenon toolchain build receipt, including
+  verified dependency identities; compile/link original standalone probe,
+  inspect symbols, relocations, sections and entry/stack/output contracts.
+  Exit: candidate-built artifact or documented host toolchain blocker and
+  concrete fix path; no native execution claim.
+- M2g (planned): versioned bounded diagnostic/replay record format, exact
+  replay fingerprint and malformed-input coverage, transport-neutral report
+  decoding. Exit: identical clean/fault traces across host and PPC CI with
+  bounded memory and deterministic error behavior.
+- M2h (planned): integrate original freestanding probe diagnostics with
+  synthetic workload validation, host-side soak testing, static resource
+  budgets, reproducible test package/checksums and a minimal physical test
+  checklist. Exit: all actionable host-side checks complete or documented
+  with remaining independent work addressed. A package is not proof of boot.
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not
@@ -53,6 +70,8 @@ All milestones distinguish independent prototypes from validated title support.
 - Exit gate: verified console-run original probe, measured behavior under load.
 
 ## M3 — offline bot feasibility review
+This review can run in parallel with M2e–h where documentation and read-only
+metadata suffice. No unsupported title-specific integration claims.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding
