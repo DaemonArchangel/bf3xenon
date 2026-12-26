@@ -33,10 +33,17 @@ Preserve the supplied binaries unchanged outside the repository.
 - Update HANDOFF.md at each milestone and include commands, results, limitations,
   and the next gate. Update ROADMAP.md if the plan changes.
 - CI must not fetch or use copyrighted title material.
-- Owner directive: exclusively host-side work until the owner explicitly
-  authorizes hardware testing. Maximize pre-hardware validation and
-  reproducible independent synthetic workloads; no physical console test
-  requests, console packaging, or claims of native execution in this phase.
+- Owner directive: exhaust every feasible host-side development and validation
+  task before physical Xbox 360 testing. The owner is away from the console.
+  Do not stop merely to seek permission or because a hardware test would be
+  convenient. Continue independent synthetic workloads, diagnostics, public
+  toolchain research and preparation of original probes where feasible without
+  hardware. Defer actual console execution, not host-side preparation.
+  Identify the first genuinely hardware-dependent blocker only after exhausting
+  useful host-side alternatives; explain what cannot be verified, why the
+  host/emulator cannot settle it, and the minimal physical test and expected
+  evidence needed. Report that boundary explicitly to Víctor. Continue any
+  remaining independent host-side work rather than artificially blocking it.
   Linux PowerPC emulation is an ISA/ABI proxy, not native Xenon timing evidence.
   CI uses Linux GCC, Linux Clang with sanitizers, and Linux PPC32/PPC64 QEMU.
 - Keep the pipeline single-producer/single-consumer, scheduler state consumer-owned,

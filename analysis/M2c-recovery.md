@@ -1,8 +1,8 @@
 # M2c — host-side recovery and lifecycle validation
 
 ## Scope and evidence
-The owner explicitly requires exclusive host-side development until hardware
-testing is authorized. The following tests exercise independently authored
+The owner requires exhausting feasible host-side development and validation
+before a physical hardware test becomes unavoidable. The following tests exercise independently authored
 synthetic observations and scheduler state only. No retail executable or title
 interface is accessed; no console binary is created.
 
@@ -52,7 +52,8 @@ Local optimized Linux x86-64 tests and JSONL integration passed. The new
 test's numeric counts and existing goldens are assertions, not merely output.
 The existing elapsed-time output is for clean threaded cases only and is
 informational. No native Xenon timing, in-game behavior, or console ABI
-claim is made. Cross-target results belong to the M2c CI run.
+claim is made. The M2c CI run [52018633175](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52018633175)
+passed all four Linux lanes including Clang ASan/UBSan/TSan.
 
 ## Reproduction
 
@@ -63,4 +64,5 @@ make bench
 ```
 
 Next: expand bounded independent workload profiling and diagnostic contracts
-on Linux hosts/emulators; defer physical console validation.
+on Linux hosts/emulators; prepare independent probes and investigate public
+toolchains as feasible. Defer physical execution until it is genuinely needed.

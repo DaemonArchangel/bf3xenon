@@ -32,15 +32,20 @@ All milestones distinguish independent prototypes from validated title support.
   goldens; stopped-world lifecycle and reconfiguration testing across every
   synthetic population size and health threshold.
   [M2c results](../analysis/M2c-recovery.md).
-- Owner directive: exclusively host-side work until expressly authorized to
-  begin hardware tests. Maximize independent synthetic validation before then.
-  CI is Linux GCC, Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC
-  execution does not validate the actual console ABI or hardware timings.
-- Native console research below remains deferred until hardware is available.
-- Evaluate toolchains for original homebrew code on the Xbox 360 Xenon target;
-  independently validate endianness, memory alignment, ABI and timing.
-- Use original synthetic bot workloads to measure CPU/memory budgets on a
-  suitable development console. Document required user-side setup.
+- Owner directive: maximize and exhaust feasible host-side development and
+  validation before requiring any physical Xbox 360 test. CI is Linux GCC,
+  Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not
+  validate the actual console ABI or hardware timings.
+- Host-side public toolchain research, preparation of independent original
+  probes, static endianness/alignment/ABI checks, synthetic load profiling,
+  and test documentation remain in scope wherever feasible without a console.
+- Hardware boundary: name the unresolved console-specific question, explain
+  why host/emulator/static checks cannot resolve it, and define the smallest
+  physical test and expected result. Report when remaining work truly needs
+  that evidence; do not wait for a permission gate to continue host work.
+- Physical phase: use original synthetic workloads to measure CPU/memory
+  budgets on a suitable development console. Actual console execution can
+  occur when the owner has physical access.
 - Exit gate: verified console-run original probe, measured behavior under load.
 
 ## M3 — offline bot feasibility review

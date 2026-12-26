@@ -1,9 +1,11 @@
 # BF3Xenon handoff — 2026-12-26
 
 ## Current checkpoint: M2c (host-only recovery and lifecycle validation)
-- Owner expressly requires exclusive host-side work until authorized hardware
-  testing. Maximize independent synthetic validation. Offline bot feasibility
-  research only; no cross-platform game recompilation.
+- Owner clarified: exhaust all feasible host-side work before the first
+  unavoidable physical Xbox 360 test. The owner is away from the console;
+  do not await permission to continue host-side work. Report the precise
+  hardware-only blocker, exhausted alternatives and minimal requested test.
+  Offline bot feasibility research only; no cross-platform game recompilation.
 - M0: eight supplied XEX2 files fingerprinted, four stored payload groups.
   [M0 CI](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
 - M1: original scheduler, metadata tool, JSONL and synthetic benchmarks.
@@ -30,8 +32,10 @@
   1,806 invalid resets, 387 deliberately discarded pending frames).
   Every recovery replay preserves all current goldens; every lifecycle step
   matches the serial reference. Local optimized and JSONL tests green.
-  [Details](analysis/M2c-recovery.md). Check the M2c workflow for cross-CI
-  results; no console hardware validation performed.
+  [Details](analysis/M2c-recovery.md). All four M2c CI jobs verified green,
+  including Clang ASan/UBSan/TSan:
+  [run 52018633175](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52018633175).
+  No console hardware validation performed.
 
 ## Reproduction
 ```sh
@@ -62,7 +66,8 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2c cross CI, fix confirmed failures as needed. Continue original
-host-side deterministic simulation, bounded workload diagnostics, and
-integration-contract validation. Native homebrew toolchain and console work
-deferred until owner explicitly authorizes it.
+M2c CI green. Continue original host-side deterministic simulation, bounded
+workload diagnostics, integration-contract validation, and public toolchain
+research/preparation of independent probes where feasible. Defer physical
+execution only. State the actual hardware dependency and proposed minimal
+test when host work can no longer resolve it; do not invent a permission gate.
