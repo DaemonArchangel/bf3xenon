@@ -50,9 +50,9 @@ All milestones distinguish independent prototypes from validated title support.
   decoding. Exit: identical clean/fault traces across host and PPC CI with
   bounded memory and deterministic error behavior.
 - M2h (in progress): [integrated BXP1 workload probe and compiler gate](../analysis/M2h-workload-probe.md);
-  integrate original freestanding probe diagnostics with
-  synthetic workload validation, host-side soak testing, static resource
-  budgets, reproducible test package/checksums and a minimal physical test
+  original integrated diagnostic replay, target static link (no unresolved
+  symbols), host regression batch and static resource report passed. Continue
+  reproducible independent test package/checksums and a minimal physical test
   checklist. Exit: all actionable host-side checks complete or documented
   with remaining independent work addressed. A package is not proof of boot.
 - Owner directive: maximize and exhaust feasible host-side development and

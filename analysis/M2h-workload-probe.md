@@ -93,4 +93,18 @@ wrapper verifies that the raw entry returns the same BXP1 report as the typed
 workspace. Local GCC static link passes (one RX segment, no external symbols,
 no dynamic section, no relocations). No platform startup or console packaging
 has been implemented. The final link CI audits the candidate ELF, never runs
-it and publishes text diagnostics only. Candidate result pending.
+it and publishes text diagnostics only. Candidate [52023502282](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502282)
+passed. The actual Xenon GCC 16.2.0 combined object has 6,484 executable,
+24 read-only and 0 writable static bytes; both memory imports resolve in
+the final link. Final ELF audit: one RX load of 0x1a98 (6,808) bytes, entry
+0x11870 at artificial link address, zero named undefined symbols, no dynamic
+section or relocations. Stack largest individual frame remains 1,616 bytes.
+[Receipt](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502282/artifacts/17940809021).
+Core [52023502305](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502305)
+all four green, and independent primitive experiment
+[52023502409](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502409)
+green. A local batch of 128 independent BXP1 hosted probe invocations also
+passed (each checks three clean/fault replay pairs and raw/typed output equality
+plus guard bytes). This is bounded host regression coverage, not an assessment
+of actual Xenon timing or title runtime. The standalone link closure is
+complete; physical testing is not necessary for remaining host preparation.

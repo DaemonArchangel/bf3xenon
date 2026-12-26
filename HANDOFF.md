@@ -83,7 +83,13 @@
 - M2h.2: standalone byte primitives, 3,640 renamed hosted test cases, raw
   workspace callable entry + six invalid argument tests, full static link
   local x86-64 pass, no lingering dependencies. Candidate static-link CI
-  pending. [Details](analysis/M2h-workload-probe.md).
+  passed [52023502282](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502282).
+  Final original static ELF: 6,808 bytes RX load, entry 0x11870, no unresolved
+  symbols, dynamic sections or relocations; not a runnable console package. Core
+  [52023502305](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502305)
+  and [primitive 52023502409](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023502409)
+  green. 128 independent host BXP1 invocations green.
+  [Details](analysis/M2h-workload-probe.md).
 
 ## Reproduction
 ```sh
@@ -123,8 +129,9 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2h.2 core and pinned Xenon full static link CI. M2h: static resource
-budgets, soak tests and reproducible physical-test preparation. Continue the
+M2h.2 full static link CI is green. Remaining host work: reproducible
+original probe preparation and evidence-based documented interface review;
+no native execution or integration claimed. Continue the
 documented-interface feasibility review concurrently where host-side evidence
 allows it. Defer physical
 execution only. State the actual hardware dependency and proposed minimal
