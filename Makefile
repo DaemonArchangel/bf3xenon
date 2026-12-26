@@ -46,6 +46,12 @@ $(BUILD)/test-pipeline: tests/test_pipeline.cpp $(BOT_SRCS) $(BOT_HEADERS) $(POR
 $(BUILD)/pipeline-bench: src/pipeline_bench.cpp $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -pthread src/pipeline_bench.cpp $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(LDFLAGS) -o $@
 
+DIAGNOSTIC_SRCS := src/diagnostic.cpp
+DIAGNOSTIC_HEADERS := include/bf3xenon/diagnostic.hpp
+
+$(BUILD)/test-diagnostic: tests/test_diagnostic.cpp $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) $(DIAGNOSTIC_SRCS) $(DIAGNOSTIC_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_diagnostic.cpp $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(DIAGNOSTIC_SRCS) $(LDFLAGS) -o $@
+
 pipeline-bench: $(BUILD)/pipeline-bench
 	./$(BUILD)/pipeline-bench
 
@@ -77,15 +83,16 @@ $(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+portable-probes: $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
 
-test: $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+test: $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
 	./$(BUILD)/test-portable
 	./$(BUILD)/test-pipeline
 	./$(BUILD)/test-arch
+	./$(BUILD)/test-diagnostic
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 

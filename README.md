@@ -36,6 +36,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2d workload profiling](analysis/M2d-workload-profile.md)
 - [M2e toolchain and freestanding probe](analysis/M2e-toolchain.md)
 - [M2f static link and toolchain discovery](analysis/M2f-link-and-toolchain.md)
+- [M2g structured diagnostic traces](analysis/M2g-diagnostics.md)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

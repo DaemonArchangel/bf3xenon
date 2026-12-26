@@ -141,6 +141,7 @@ jobs:
             compiler=${{ matrix.compiler }}
             "${compiler%g++}objdump" -dr "$build/arch-probe.o"
             timeout 180 "$emulator" "$build/test-arch" big ${{ matrix.pointer_bytes }}
+            timeout 180 "$emulator" "$build/test-diagnostic"
             timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-pipeline"
             timeout 180 "$emulator" "$build/pipeline-bench" --verify

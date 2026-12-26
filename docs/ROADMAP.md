@@ -39,13 +39,13 @@ All milestones distinguish independent prototypes from validated title support.
 - M2e: audit public toolchain and create a freestanding architecture probe;
   verify canonical bytes, integer/atomic primitives, ELF/symbol layout and
   mixed-width static codegen. [M2e evidence](../analysis/M2e-toolchain.md).
-- M2f (in progress): independent callable link experiment and separate public
+- M2f (candidate compile/link passed): independent callable link experiment and separate public
   toolchain metadata discovery; [M2f evidence](../analysis/M2f-link-and-toolchain.md).
-  Local static link audit passes. Review CI, verified public distribution/source
-  identities, and candidate compiler build of original probe. Exit: candidate-built
-  artifact or documented host toolchain blocker and concrete fix path; no native
+  Local and all CI static link audits pass. Pinned public Xenon GCC 16.2.0
+  candidate compiled and linked the original probe; upstream provenance is
+  unsigned, so full source-level reproducibility remains unverified. No native
   execution claim.
-- M2g (planned): versioned bounded diagnostic/replay record format, exact
+- M2g (implemented, pending cross CI): versioned bounded diagnostic/replay record format, exact
   replay fingerprint and malformed-input coverage, transport-neutral report
   decoding. Exit: identical clean/fault traces across host and PPC CI with
   bounded memory and deterministic error behavior.

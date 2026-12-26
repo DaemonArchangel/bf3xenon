@@ -32,10 +32,9 @@ layer identities. It never downloads or runs layers. Registry resolution is
 an external host dependency and separate from core CI. Content identity alone
 is not proof of toolchain provenance. A candidate compiler build requires
 verified provenance, a pinned digest and an isolated build of only original
-source without secrets or title material. The actual Xenon compiler is not
-installed locally; no successful candidate compile or console packaging is
-yet claimed. The next task on this path is to review the discovery receipt
-or registry failure and pursue a verified distribution or source build.
+source without secrets or title material. The Xenon compiler is not installed locally; isolated candidate CI has now
+successfully compiled and linked the original probe (see result below). No
+console packaging or native execution is claimed.
 
 ## Reproduce
 ```sh
@@ -85,3 +84,13 @@ output directory. No checkout, credentials, original game inputs, SDK or
 Docker socket enter the container. Candidate outputs are inspected by host
 readelf and never executed. This is a compiler/link experiment, not a
 console executable or a physical-test prerequisite for independent M2g work.
+
+Result: [candidate CI 52021663042](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021663042)
+passed every step. Verified job logs show xenon-g++ GCC 16.2.0, successful
+ELF32 big-endian PowerPC relocatable-object audit and static link audit,
+callable artificial ELF entry 0x10228, one RX segment, no unresolved runtime
+symbols or dynamic sections. The text receipt (including checksums) is in
+[artifact 17941065671](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021663042/artifacts/17941065671).
+Core [52021662989](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021662989)
+also passed all four Linux jobs. This clears the M2f compile/link candidate
+gate, not native execution, startup, console packaging or timing.

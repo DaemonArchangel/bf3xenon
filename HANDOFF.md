@@ -61,7 +61,15 @@
   all green; discovery [52021432878](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021432878)
   green. Candidate pinned to verified registry manifest identity, with upstream
   OCI provenance statement (unsigned). Isolated candidate compiler experiment
-  now in separate CI; check its result. Native execution is still unverified.
+  passed in [52021663042](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021663042).
+  Logs: Xenon GCC 16.2.0; ELF32 BE PPC object and static link at artificial
+  entry 0x10228, one RX LOAD, no unresolved symbols. Core
+  [52021662989](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52021662989)
+  all green. Native execution is still unverified.
+- M2g: original BXD1 fixed-width consumer diagnostic records and streaming
+  trace contract; canonical vector, 2,048 header mutations, continuation and
+  unchanged-state validation, frozen clean/fault trace hashes and direct
+  reference comparison. [Details](analysis/M2g-diagnostics.md).
 
 ## Reproduction
 ```sh
@@ -82,7 +90,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -97,9 +105,7 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2f cross CI and registry receipt; continue verified public Xenon
-toolchain input research and candidate-compiled original probe layout. M2g: bounded structured
-diagnostics/replay contracts. M2h: integrated original probe, static resource
+Verify M2g cross CI; candidate compiler compile/link gate passed. M2h: integrated original probe, static resource
 budgets, soak tests and reproducible physical-test preparation. Continue the
 documented-interface feasibility review concurrently where host-side evidence
 allows it. Defer physical
