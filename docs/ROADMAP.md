@@ -28,9 +28,14 @@ All milestones distinguish independent prototypes from validated title support.
 - M2b: integrated original observation/queue/scheduler pipeline, bounded
   ingress and backpressure, fault rejection and golden full-sequence replays.
   [M2b results](../analysis/M2b-pipeline.md).
-- The owner is traveling: continue host-side development and CI without
-  requesting console testing. Generic Linux PPC execution does not validate
-  the actual console ABI or hardware timings.
+- M2c: concurrent injected-fault recovery against the existing full-sequence
+  goldens; stopped-world lifecycle and reconfiguration testing across every
+  synthetic population size and health threshold.
+  [M2c results](../analysis/M2c-recovery.md).
+- Owner directive: exclusively host-side work until expressly authorized to
+  begin hardware tests. Maximize independent synthetic validation before then.
+  CI is Linux GCC, Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC
+  execution does not validate the actual console ABI or hardware timings.
 - Native console research below remains deferred until hardware is available.
 - Evaluate toolchains for original homebrew code on the Xbox 360 Xenon target;
   independently validate endianness, memory alignment, ABI and timing.

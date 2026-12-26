@@ -33,9 +33,12 @@ Preserve the supplied binaries unchanged outside the repository.
 - Update HANDOFF.md at each milestone and include commands, results, limitations,
   and the next gate. Update ROADMAP.md if the plan changes.
 - CI must not fetch or use copyrighted title material.
-- Owner is traveling: keep work host-side until explicitly available for
-  hardware validation. Label Linux PowerPC emulation as an ISA/ABI proxy,
-  not native Xenon execution or console timing evidence.
+- Owner directive: exclusively host-side work until the owner explicitly
+  authorizes hardware testing. Maximize pre-hardware validation and
+  reproducible independent synthetic workloads; no physical console test
+  requests, console packaging, or claims of native execution in this phase.
+  Linux PowerPC emulation is an ISA/ABI proxy, not native Xenon timing evidence.
+  CI uses Linux GCC, Linux Clang with sanitizers, and Linux PPC32/PPC64 QEMU.
 - Keep the pipeline single-producer/single-consumer, scheduler state consumer-owned,
   and reset stopped-world only. Preserve bounded buffers and canonical golden
   full-sequence replay checks; never silently skip rejected time steps.

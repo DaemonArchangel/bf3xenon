@@ -1,8 +1,9 @@
 # BF3Xenon handoff — 2026-12-26
 
-## Current checkpoint: M2b (host-only integrated pipeline)
-- Owner traveling, not ready for hardware tests. Keep all work host-side.
-  Offline bot feasibility research only; no cross-platform game recompilation.
+## Current checkpoint: M2c (host-only recovery and lifecycle validation)
+- Owner expressly requires exclusive host-side work until authorized hardware
+  testing. Maximize independent synthetic validation. Offline bot feasibility
+  research only; no cross-platform game recompilation.
 - M0: eight supplied XEX2 files fingerprinted, four stored payload groups.
   [M0 CI](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
 - M1: original scheduler, metadata tool, JSONL and synthetic benchmarks.
@@ -19,9 +20,18 @@
   full-sequence trace goldens asserted; all local optimized tests passed.
   ASan/UBSan (LSan disabled) and separate integrated ThreadSanitizer passed.
   M1 golden digest ce6a390fd9c7d8af preserved, full trace 75e839b64e00a0ae.
-- M2b CI includes integrated pipeline test in all four lanes with fail-fast
-  disabled and explicit job timeouts. Verify M2b implementation workflow
-  before declaring cross-platform green.
+- M2b CI verified all four jobs green on Linux GCC/Clang and PPC32/PPC64
+  Linux QEMU, with ASan/UBSan and TSan green in Clang.
+  [Run 52013135695](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52013135695).
+  macOS removed; Clang needs libatomic for atomic lock-free probes.
+- M2c: expanded existing pipeline test with 13 concurrent fault-injection
+  replays (25,088 recovered frames, 537,018 decisions, 6,702 rejected inputs),
+  and 129 stopped-world epochs (4,128 applied frames, 175,291 decisions,
+  1,806 invalid resets, 387 deliberately discarded pending frames).
+  Every recovery replay preserves all current goldens; every lifecycle step
+  matches the serial reference. Local optimized and JSONL tests green.
+  [Details](analysis/M2c-recovery.md). Check the M2c workflow for cross-CI
+  results; no console hardware validation performed.
 
 ## Reproduction
 ```sh
@@ -37,6 +47,7 @@ is eight successes, zero failures and four unique stored payload groups.
 ## Read first
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
+analysis/M2c-recovery.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -51,6 +62,7 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2b cross CI, fix confirmed failures as needed. Continue original
-host-side deterministic simulation and integration-contract validation. Native
-homebrew toolchain and console work deferred until owner explicitly ready.
+Verify M2c cross CI, fix confirmed failures as needed. Continue original
+host-side deterministic simulation, bounded workload diagnostics, and
+integration-contract validation. Native homebrew toolchain and console work
+deferred until owner explicitly authorizes it.
