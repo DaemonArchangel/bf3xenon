@@ -52,7 +52,12 @@
   and x86-64 object audit passed; no unresolved runtime/library dependencies.
   Added Linux PPC ELF and symbol auditing plus a 32-bit ABI/64-bit instruction
   static-only CI experiment. [Details](analysis/M2e-toolchain.md).
-  Actual Xenon compiler build is next, not verified yet.
+  All four M2e jobs green: [52020575649](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52020575649).
+- M2f: fixed-vector callable entry, audited no-runtime static link experiment,
+  separate Free60 registry metadata discovery. Local optimized core/JSONL/bench
+  and GCC link audit green; 49 additional rejected entry cases. No native
+  compiler or retail runtime verified. [Details](analysis/M2f-link-and-toolchain.md).
+  Review new cross CI and discovery receipt before any candidate build.
 
 ## Reproduction
 ```sh
@@ -62,6 +67,8 @@ make test-json
 make bench
 make pipeline-bench
 make arch-object
+make arch-link
+python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64
 ./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
 ```
 Use unchanged local game inputs; never commit them. Expected XEX inventory
@@ -71,7 +78,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -86,8 +93,8 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2e cross CI. M2f: verified public Xenon toolchain inputs and
-candidate-compiled original probe/executable layout. M2g: bounded structured
+Verify M2f cross CI and registry receipt; continue verified public Xenon
+toolchain input research and candidate-compiled original probe layout. M2g: bounded structured
 diagnostics/replay contracts. M2h: integrated original probe, static resource
 budgets, soak tests and reproducible physical-test preparation. Continue the
 documented-interface feasibility review concurrently where host-side evidence

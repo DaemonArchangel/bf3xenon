@@ -4,7 +4,7 @@ CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic
 BUILD := build
 
-.PHONY: all test test-json bench pipeline-bench arch-object portable-probes clean
+.PHONY: all test test-json bench pipeline-bench arch-object arch-link portable-probes clean
 all: $(BUILD)/xex-inspect $(BUILD)/bot-bench $(BUILD)/pipeline-bench
 
 $(BUILD):
@@ -51,6 +51,7 @@ pipeline-bench: $(BUILD)/pipeline-bench
 
 # Independent freestanding probe: a relocatable object, never a console image.
 ARCH_SRCS := src/arch_probe.cpp
+ARCH_ENTRY := src/arch_entry.cpp
 ARCH_HEADERS := include/bf3xenon/arch_probe.hpp
 ARCHFLAGS ?=
 ARCH_FREESTANDING := -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables
@@ -60,10 +61,20 @@ $(BUILD)/arch-probe.o: $(ARCH_SRCS) $(ARCH_HEADERS) | $(BUILD)
 
 arch-object: $(BUILD)/arch-probe.o
 
+$(BUILD)/arch-entry.o: $(ARCH_ENTRY) $(ARCH_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -c $(ARCH_ENTRY) -o $@
+
+# Static link experiment only; no operating-system entry protocol or runtime.
+# PPC64 ELFv1 needs a different entry descriptor contract; do not use this script.
+$(BUILD)/arch-probe-link.elf: $(BUILD)/arch-probe.o $(BUILD)/arch-entry.o src/arch_link.ld
+	$(CXX) $(ARCHFLAGS) -nostdlib -nostartfiles -nodefaultlibs -no-pie -Wl,-T,src/arch_link.ld -Wl,--build-id=none -Wl,--no-undefined $(BUILD)/arch-probe.o $(BUILD)/arch-entry.o -o $@
+
+arch-link: $(BUILD)/arch-probe-link.elf
+
 # Hosted wrapper execution is separate from the audited freestanding object.
 # Respect CXXFLAGS here so ASan/UBSan can instrument the code.
-$(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_HEADERS) | $(BUILD)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(LDFLAGS) -o $@
+$(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
 portable-probes: $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex

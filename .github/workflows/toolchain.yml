@@ -1,0 +1,27 @@
+name: Public Xenon toolchain discovery (metadata only)
+on:
+  push:
+    paths:
+      - '.github/workflows/toolchain.yml'
+      - 'tests/resolve_toolchain_image.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve registry metadata without pulling or executing layers
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          python3 tests/resolve_toolchain_image.py | tee build/toolchain-identity.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: free60-toolchain-identity
+          path: build/toolchain-identity.json
+          if-no-files-found: error

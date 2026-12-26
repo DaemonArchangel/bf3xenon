@@ -17,4 +17,6 @@ inline constexpr unsigned report_bytes=48;
 enum class Status : unsigned { ok=0, invalid=1 };
 extern "C" Status bx_arch_probe(const u8* input,unsigned size,
                                 u8* output,unsigned capacity) noexcept;
+// Callable fixed-vector test entry, not a self-starting executable.
+extern "C" Status bx_probe_entry(u8* output,unsigned capacity) noexcept;
 }

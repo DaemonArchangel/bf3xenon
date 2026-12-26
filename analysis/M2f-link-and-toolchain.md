@@ -1,0 +1,63 @@
+# M2f — static callable link and public toolchain discovery
+
+M2e [run 52020575649](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52020575649)
+passed all four Linux jobs. M2f extends the independently authored BXA1 probe
+with a fixed-vector callable entry and a link-only ELF. The entry requires a
+valid caller-provided ABI stack and output span of at least 48 bytes; it returns
+a status and never invokes operating-system services. The artificial link
+address is not a console memory map. This ELF is not a runnable OS program or
+a native Xbox 360 package.
+
+The audit requires a static executable of the expected architecture and byte
+order, one read/execute load segment, no writable allocated sections, correct
+entry symbol inside the segment, defined probe functions, no unresolved
+named symbols, relocations, interpreter, TLS or dynamic section. The generic
+script deliberately excludes PPC64 ELFv1, where a callable symbol can be a
+function descriptor rather than a direct code address. Linux PPC64 hosted
+wrapper execution and relocatable-object audit remain in CI.
+
+Local GCC: all core tests, JSONL integration, scheduler benchmark and
+x86-64 static link audit passed. Hosted fixed-vector entry matches the
+canonical 48-byte report and rejects all 48 shorter capacities and a null
+buffer without mutation. The existing 4,126 vectors, 63 rejected bounds,
+pipeline goldens and 21 workload profiles remain green. CI extends link-only
+audit to Clang, PPC32 and mixed-width PPC32. Cross CI is required to finish
+validation; neither host ELF nor QEMU proves the console ABI.
+
+## Public toolchain
+
+The upstream Free60 repository advertises a public toolchain image. A
+separate metadata-only workflow resolves its tag, verifies the hash of the
+manifest/index and selected linux/amd64 configuration, and records declared
+layer identities. It never downloads or runs layers. Registry resolution is
+an external host dependency and separate from core CI. Content identity alone
+is not proof of toolchain provenance. A candidate compiler build requires
+verified provenance, a pinned digest and an isolated build of only original
+source without secrets or title material. The actual Xenon compiler is not
+installed locally; no successful candidate compile or console packaging is
+yet claimed. The next task on this path is to review the discovery receipt
+or registry failure and pursue a verified distribution or source build.
+
+## Reproduce
+```sh
+make -j2 test
+make test-json
+make bench
+make arch-link
+python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64
+# Registry metadata only, requiring internet:
+python3 tests/resolve_toolchain_image.py
+```
+
+## Integration evidence
+Generic synthetic decisions, time slicing and observations work, and Linux
+PowerPC proxies verify the original tests. Outstanding game-specific interfaces:
+offline match initialization and local authority; independent bot spawn/despawn,
+perception, navigation, movement, and action delivery; native platform ABI,
+runtime memory/timing and real match behavior. The eight XEX outer metadata
+inventories do not demonstrate any of these runtime interfaces. Campaign AI
+presence is not evidence of offline multiplayer integration or a supported
+interface. No title-specific runtime implementation or reconstruction has
+been attempted. Continue independent M2g diagnostic and replay development
+while M2f toolchain discovery proceeds; there is not yet a physical test
+dependency that blocks all host work.

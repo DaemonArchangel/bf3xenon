@@ -72,6 +72,14 @@ int main(int argc,char** argv) {
     }};
     for(unsigned i=0;i<golden.size();++i) assert(r[i+16]==golden[i]);
     const auto baseline=r;
+    Report entry{};
+    assert(bx_probe_entry(entry.data(),entry.size())==Status::ok);
+    assert(entry==baseline);
+    for(unsigned n=0;n<report_bytes;++n) {
+        assert(bx_probe_entry(entry.data(),n)==Status::invalid);
+        assert(entry==baseline);
+    }
+    assert(bx_probe_entry(nullptr,report_bytes)==Status::invalid);
     unsigned rejects=0;
     for(unsigned size=0;size<input_bytes;++size) {
         assert(bx_arch_probe(in.data(),size,r.data(),report_bytes)==Status::invalid);
@@ -99,7 +107,7 @@ int main(int argc,char** argv) {
                (std::string_view(argv[2])=="8" && r[6]==8));
     } else assert(argc==1);
     std::cout << "PASS: " << tested << " arithmetic/atomic primitive vectors, "
-              << rejects << " rejected bounds, canonical vector, unaligned/overlapping buffers\n"
+              << rejects << " rejected bounds, canonical vector, 49 rejected entry bounds, unaligned/overlapping buffers\n"
               << "probe_endian=" << (r[5]==1?"big":"little")
               << " pointer_bytes=" << unsigned(r[6]) << " long_bytes=" << unsigned(r[7])
               << " align_u32=" << unsigned(r[8]) << " align_u64=" << unsigned(r[9])

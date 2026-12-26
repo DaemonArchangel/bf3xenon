@@ -31,10 +31,11 @@ jobs:
       - run: make CXX=${{ matrix.compiler }} test-json
       - name: Audit independent freestanding probe object
         run: |
-          make CXX=${{ matrix.compiler }} arch-object
+          make CXX=${{ matrix.compiler }} arch-object arch-link
           python3 tests/audit_arch_object.py build/arch-probe.o x86_64 > build/arch-object-audit.txt
           objdump -dr build/arch-probe.o >> build/arch-object-audit.txt
-          grep 'PASS:' build/arch-object-audit.txt
+          python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64 > build/arch-link-audit.txt
+          grep 'PASS:' build/arch-object-audit.txt build/arch-link-audit.txt
       - run: make CXX=${{ matrix.compiler }} bench
       - name: Profile the original pipeline
         shell: bash
@@ -52,6 +53,7 @@ jobs:
             build/pipeline-profile.csv
             build/pipeline-profile.txt
             build/arch-object-audit.txt
+            build/arch-link-audit.txt
       - name: AddressSanitizer and UndefinedBehaviorSanitizer
         if: matrix.name == 'Clang'
         env:
@@ -114,9 +116,16 @@ jobs:
         if: matrix.name == 'ppc32'
         run: |
           set -euo pipefail
-          make BUILD=build/ppc32-mixed CXX=${{ matrix.compiler }} ARCHFLAGS="-m32 -mcpu=powerpc64 -mpowerpc64" arch-object
+          make BUILD=build/ppc32-mixed CXX=${{ matrix.compiler }} ARCHFLAGS="-m32 -mcpu=powerpc64 -mpowerpc64" arch-object arch-link
           python3 tests/audit_arch_object.py build/ppc32-mixed/arch-probe.o ppc32 | tee build/ppc32/mixed-object-audit.txt
           powerpc-linux-gnu-objdump -dr build/ppc32-mixed/arch-probe.o >> build/ppc32/mixed-object-audit.txt
+          python3 tests/audit_arch_link.py build/ppc32-mixed/arch-probe-link.elf ppc32 | tee build/ppc32/mixed-link-audit.txt
+      - name: Audit PPC32 static callable entry
+        if: matrix.name == 'ppc32'
+        run: |
+          set -euo pipefail
+          make BUILD=build/ppc32 CXX=${{ matrix.compiler }} arch-link
+          python3 tests/audit_arch_link.py build/ppc32/arch-probe-link.elf ppc32 | tee build/ppc32/arch-link-audit.txt
         shell: bash
       - name: Verify ELF and execute original probes under QEMU
         shell: bash
@@ -147,4 +156,6 @@ jobs:
           path: |
             build/${{ matrix.name }}/validation.txt
             build/${{ matrix.name }}/mixed-object-audit.txt
+            build/${{ matrix.name }}/mixed-link-audit.txt
+            build/${{ matrix.name }}/arch-link-audit.txt
           if-no-files-found: ignore
