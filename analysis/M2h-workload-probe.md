@@ -43,7 +43,7 @@ and stack-usage reports. Host tools audit architecture, expected original
 symbols, writable static state, TLS/initializers and unresolved names.
 Ordinary byte memory and explicitly recognized compiler arithmetic/register
 helpers may remain for a final link; unexpected dependencies fail CI.
-No final target executable is produced or run. Text reports include checksums,
+At M2h.1 no final linked executable was produced or run. Text reports include checksums,
 allocated section sizes and maximum individual stack frame. Source identity
 and provenance limitations are documented in M2f.
 
@@ -66,3 +66,31 @@ Continue documented-interface feasibility; the supplied XEX outer metadata
 does not establish a supported match/lifecycle/action interface. No change
 to or execution of title binaries, no console execution, and no hardware
 test request.
+
+## M2h.1 verified target results
+
+[Core 52023156281](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023156281)
+passed all four jobs, including the BXP1 hosted probe on Linux PPC32
+(workspace 8,384 bytes) and PPC64 (8,392 bytes).
+[Xenon candidate 52023156343](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023156343)
+passed; job logs show 6,228 executable and 24 read-only allocated bytes,
+zero writable static bytes, and two ordinary external helpers: memcpy and
+memset. The largest reported individual frame was 1,616 bytes, not a
+complete stack bound. All original workload interfaces resolved.
+
+## M2h.2 — close the remaining standalone link dependencies
+
+Two intentionally simple original byte primitives implement only the
+standalone test's remaining memory dependencies. They are not linked into
+the hosted programs or any title runtime: the hosted test uses renamed symbols
+and tests 3,640 bounded cases including unaligned spans and guard bytes.
+The candidate-only final static link uses the same artificial linker layout
+as M2f, overriding the entry symbol to bx_workload_entry. It requires a
+caller-supplied valid stack, aligned writable raw storage and a separate
+output span; size/alignment are exposed by this exact build. Six invalid raw
+workspace arguments are rejected without output/storage mutation. The hosted
+wrapper verifies that the raw entry returns the same BXP1 report as the typed
+workspace. Local GCC static link passes (one RX segment, no external symbols,
+no dynamic section, no relocations). No platform startup or console packaging
+has been implemented. The final link CI audits the candidate ELF, never runs
+it and publishes text diagnostics only. Candidate result pending.

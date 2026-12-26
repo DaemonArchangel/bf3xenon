@@ -1,4 +1,6 @@
 #include "bf3xenon/workload_probe.hpp"
+#include <new>
+#include <type_traits>
 
 namespace xenon::portable {
 namespace {
@@ -72,4 +74,27 @@ extern "C" WorkloadStatus bx_workload_probe(WorkloadWorkspace* workspace,
     for(unsigned i=0;i<r.size();++i) output[i]=r[i];
     return WorkloadStatus::ok;
 }
+extern "C" std::size_t bx_workload_workspace_size() noexcept {
+    return sizeof(WorkloadWorkspace);
+}
+extern "C" std::size_t bx_workload_workspace_alignment() noexcept {
+    return alignof(WorkloadWorkspace);
+}
+extern "C" WorkloadStatus bx_workload_entry(void* storage,std::size_t storage_size,
+                           std::uint8_t* output,std::size_t capacity) noexcept {
+    static_assert(std::is_trivially_destructible<WorkloadWorkspace>::value,
+                  "caller-owned storage must not require destruction");
+    if(!storage || storage_size<sizeof(WorkloadWorkspace) ||
+       reinterpret_cast<std::uintptr_t>(storage)%alignof(WorkloadWorkspace) != 0 ||
+       !output || capacity<workload_report_bytes) return WorkloadStatus::invalid;
+    // Reject overlapping output and workspace spans without overflowing address
+    // arithmetic. Caller is responsible for validity of each supplied span.
+    const auto ws=reinterpret_cast<std::uintptr_t>(storage);
+    const auto out=reinterpret_cast<std::uintptr_t>(output);
+    if((out>=ws && out-ws<sizeof(WorkloadWorkspace)) ||
+       (out<ws && ws-out<workload_report_bytes)) return WorkloadStatus::invalid;
+    auto* w=::new(storage) WorkloadWorkspace{};
+    return bx_workload_probe(w,output,capacity);
+}
+
 }

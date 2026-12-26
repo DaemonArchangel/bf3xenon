@@ -11,6 +11,9 @@ on:
       - 'src/frame_pipeline.cpp'
       - 'src/diagnostic.cpp'
       - 'src/workload_probe.cpp'
+      - 'src/workload_memory.cpp'
+      - 'src/arch_link.ld'
+      - 'tests/audit_arch_link.py'
       - 'include/bf3xenon/**'
       - 'tests/audit_workload_object.py'
       - 'tests/audit_arch_object.py'
@@ -38,6 +41,7 @@ jobs:
           build=build/xenon-workload
           mkdir -p "$input/include/bf3xenon" "$input/src" "$build/stack"
           cp Makefile "$input/"
+          cp src/workload_memory.cpp src/arch_link.ld "$input/src/"
           for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe; do
             cp "src/$name.cpp" "$input/src/"
             cp "include/bf3xenon/$name.hpp" "$input/include/bf3xenon/"
@@ -60,12 +64,14 @@ jobs:
               cd /input
               xenon-g++ --version
               xenon-g++ -dumpmachine
-              make -j2 BUILD=/output CXX=xenon-g++ ARCHFLAGS="-mcpu=cell -mtune=cell -m32 -mpowerpc64" workload-object
+              make -j2 BUILD=/output CXX=xenon-g++ ARCHFLAGS="-mcpu=cell -mtune=cell -m32 -mpowerpc64" workload-object workload-link
             ' 2>&1 | tee -a "$build/receipt.txt"
           test -d "$output/workload" && test ! -L "$output/workload"
-          test -f "$output/workload-core.o" && test ! -L "$output/workload-core.o"
-          test "$(stat -c '%s' "$output/workload-core.o")" -le 1048576
-          cp -- "$output/workload-core.o" "$build/"
+          for file in workload-core.o workload-link.elf; do
+            test -f "$output/$file" && test ! -L "$output/$file"
+            test "$(stat -c '%s' "$output/$file")" -le 1048576
+            cp -- "$output/$file" "$build/"
+          done
           for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe; do
             report="$output/workload/$name.su"
             test -f "$report" && test ! -L "$report"
@@ -78,7 +84,8 @@ jobs:
           set -euo pipefail
           build=build/xenon-workload
           python3 tests/audit_workload_object.py "$build/workload-core.o" ppc32 "$build/stack" | tee "$build/audit.txt"
-          sha256sum "$build/workload-core.o" >> "$build/receipt.txt"
+          python3 tests/audit_arch_link.py "$build/workload-link.elf" ppc32 --workload | tee "$build/link-audit.txt"
+          sha256sum "$build/workload-core.o" "$build/workload-link.elf" >> "$build/receipt.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

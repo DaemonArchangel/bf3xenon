@@ -76,7 +76,14 @@
   Local GCC combined relocatable audit: no unresolved names, no writable
   static state; largest individual frame 1,600 bytes, workspace 8,392 bytes
   (host ABI). Separate pinned actual Xenon workload compile/partial-link and
-  resource audit added; results pending. [Details](analysis/M2h-workload-probe.md).
+  resource audit added. Core [52023156281](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023156281)
+  and Xenon [52023156343](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023156343)
+  passed. Xenon: 6,228 executable/24 read-only/0 writable bytes, largest
+  frame 1,616 bytes, two memory dependencies (memcpy and memset).
+- M2h.2: standalone byte primitives, 3,640 renamed hosted test cases, raw
+  workspace callable entry + six invalid argument tests, full static link
+  local x86-64 pass, no lingering dependencies. Candidate static-link CI
+  pending. [Details](analysis/M2h-workload-probe.md).
 
 ## Reproduction
 ```sh
@@ -88,6 +95,8 @@ make pipeline-bench
 make arch-object
 make arch-link
 make workload-object
+make workload-link
+python3 tests/audit_arch_link.py build/workload-link.elf x86_64 --workload
 python3 tests/audit_workload_object.py build/workload-core.o x86_64 build/workload
 python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64
 ./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
@@ -114,7 +123,7 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-Verify M2h.1 core and pinned Xenon CI; resolve unexpected dependencies. M2h: full combined link, static resource
+Verify M2h.2 core and pinned Xenon full static link CI. M2h: static resource
 budgets, soak tests and reproducible physical-test preparation. Continue the
 documented-interface feasibility review concurrently where host-side evidence
 allows it. Defer physical

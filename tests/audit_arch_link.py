@@ -5,7 +5,7 @@ import re
 from audit_arch_object import MACHINES, readelf
 
 
-def audit(path, machine):
+def audit(path, machine, workload=False):
     elfclass, endian, label = MACHINES[machine]
     header = readelf(path, "-h")
     fields = dict(line.strip().split(":", 1) for line in header.splitlines()
@@ -50,8 +50,15 @@ def audit(path, machine):
         assert index != "UND", f"Unresolved named symbol {name}"
         if kind == "FUNC" and binding == "GLOBAL":
             functions[name] = (int(value, 16), int(size))
-    assert {"bx_probe_entry", "bx_arch_probe", "bx_arch_atomic_roundtrip"} <= functions.keys()
-    assert functions["bx_probe_entry"][0] == entry
+    if workload:
+        names = {"bx_workload_entry", "bx_workload_probe", "bx_workload_workspace_size",
+                 "bx_workload_workspace_alignment", "memcpy", "memset"}
+        entry_name = "bx_workload_entry"
+    else:
+        names = {"bx_probe_entry", "bx_arch_probe", "bx_arch_atomic_roundtrip"}
+        entry_name = "bx_probe_entry"
+    assert names <= functions.keys(), names-functions.keys()
+    assert functions[entry_name][0] == entry
     for addr, length in functions.values():
         assert length > 0 and start <= addr and addr + length <= start + loads[0][1]
     relocs = readelf(path, "-rW")
@@ -67,5 +74,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("elf")
     parser.add_argument("machine", choices=("x86_64", "ppc32"))
+    parser.add_argument("--workload", action="store_true")
     args = parser.parse_args()
-    audit(args.elf, args.machine)
+    audit(args.elf, args.machine, args.workload)

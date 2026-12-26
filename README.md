@@ -20,6 +20,7 @@ make pipeline-bench # host-only pipeline stage and queue diagnostics
 make arch-object    # independent freestanding relocatable object
 make arch-link      # link-only callable ELF experiment, not runnable
 make workload-object # integrated original workload partial link, not runnable
+make workload-link   # independent callable original workload, not an OS executable
 ./build/xex-inspect --help
 # Optional: inspect your own locally supplied XEX files (never commit them).
 ./build/xex-inspect --jsonl /path/to/inputs/*.xex

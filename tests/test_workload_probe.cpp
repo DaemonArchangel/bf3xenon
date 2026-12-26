@@ -39,6 +39,23 @@ int main() {
     assert(bx_workload_probe(&workspace,storage.data()+1,report.size())==WorkloadStatus::ok);
     for(unsigned i=0;i<report.size();++i) assert(storage[i+1]==expected[i]);
     assert(storage.front()==0x55 && storage.back()==0x55);
+    // Link-only raw-storage callable contract, not an OS entry point.
+    assert(bx_workload_workspace_size()==sizeof(WorkloadWorkspace));
+    assert(bx_workload_workspace_alignment()==alignof(WorkloadWorkspace));
+    alignas(WorkloadWorkspace) std::array<std::uint8_t,sizeof(WorkloadWorkspace)+1> raw{};
+    raw.fill(0xcd);
+    const auto raw_before=raw;
+    report=untouched;
+    assert(bx_workload_entry(raw.data(),sizeof(WorkloadWorkspace)-1,report.data(),report.size())==WorkloadStatus::invalid);
+    assert(bx_workload_entry(raw.data()+1,sizeof(WorkloadWorkspace),report.data(),report.size())==WorkloadStatus::invalid);
+    assert(bx_workload_entry(nullptr,raw.size(),report.data(),report.size())==WorkloadStatus::invalid);
+    assert(bx_workload_entry(raw.data(),raw.size(),nullptr,report.size())==WorkloadStatus::invalid);
+    assert(bx_workload_entry(raw.data(),raw.size(),report.data(),report.size()-1)==WorkloadStatus::invalid);
+    assert(bx_workload_entry(raw.data(),raw.size(),raw.data()+1,report.size())==WorkloadStatus::invalid);
+    assert(raw==raw_before && report==untouched);
+    assert(bx_workload_entry(raw.data(),raw.size(),report.data(),report.size())==WorkloadStatus::ok);
+    assert(report==expected && raw.back()==0xcd);
+    std::cout<<"PASS: raw-storage callable entry, size/alignment, six rejected cases, identical report\n";
     std::cout<<"PASS: BXP1 integrated workload (2x clean/fault), 66 rejected arguments, "
              <<"exact traces, ticket rollover, reusable workspace, guard bytes\n";
     std::cout<<"pipeline_bytes="<<read(report,8,4)<<" scheduler_bytes="<<read(report,12,4)

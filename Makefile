@@ -4,7 +4,7 @@ CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic
 BUILD := build
 
-.PHONY: all test test-json bench pipeline-bench arch-object arch-link workload-object portable-probes clean
+.PHONY: all test test-json bench pipeline-bench arch-object arch-link workload-object workload-link portable-probes clean
 all: $(BUILD)/xex-inspect $(BUILD)/bot-bench $(BUILD)/pipeline-bench
 
 $(BUILD):
@@ -93,15 +93,27 @@ $(BUILD)/workload-core.o: $(WORKLOAD_OBJS)
 
 workload-object: $(BUILD)/workload-core.o
 
+$(BUILD)/workload-memory.o: src/workload_memory.cpp | $(BUILD)
+	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-builtin -fno-pic -fno-pie $(ARCHFLAGS) -c $< -o $@
+
+# Independent static link; only original test code, no runtime libraries.
+$(BUILD)/workload-link.elf: $(BUILD)/workload-core.o $(BUILD)/workload-memory.o src/arch_link.ld
+	$(CXX) $(ARCHFLAGS) -nostdlib -nostartfiles -nodefaultlibs -no-pie -Wl,-T,src/arch_link.ld -Wl,-e,bx_workload_entry -Wl,--build-id=none -Wl,--no-undefined $(BUILD)/workload-core.o $(BUILD)/workload-memory.o -o $@
+
+workload-link: $(BUILD)/workload-link.elf
+
+$(BUILD)/test-workload-memory: tests/test_workload_memory.cpp src/workload_memory.cpp | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DBX_MEMORY_TEST_NAMES -fno-builtin tests/test_workload_memory.cpp src/workload_memory.cpp $(LDFLAGS) -o $@
+
 # Hosted wrapper execution is separate from the audited freestanding object.
 # Respect CXXFLAGS here so ASan/UBSan can instrument the code.
 $(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+portable-probes: $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
 
-test: $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+test: $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
@@ -110,6 +122,7 @@ test: $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD
 	./$(BUILD)/test-arch
 	./$(BUILD)/test-diagnostic
 	./$(BUILD)/test-workload
+	./$(BUILD)/test-workload-memory
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 

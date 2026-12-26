@@ -18,4 +18,12 @@ enum class WorkloadStatus : unsigned { ok=0, invalid=1, failed=2 };
 // No OS services, wall clock, retail memory or platform startup assumptions.
 extern "C" WorkloadStatus bx_workload_probe(WorkloadWorkspace* workspace,
                              std::uint8_t* output,std::size_t capacity) noexcept;
+
+// Link-only entry for callers with raw, separate storage. Use the size and
+// alignment reported by this exact compiler; caller provides a valid ABI
+// stack and writable spans. It never assumes a platform startup protocol.
+extern "C" std::size_t bx_workload_workspace_size() noexcept;
+extern "C" std::size_t bx_workload_workspace_alignment() noexcept;
+extern "C" WorkloadStatus bx_workload_entry(void* storage,std::size_t storage_size,
+                            std::uint8_t* output,std::size_t capacity) noexcept;
 }
