@@ -25,6 +25,9 @@ All milestones distinguish independent prototypes from validated title support.
 ## M2 — architecture validation (hardware deferred)
 - M2a: original snapshot wire format, bounded SPSC queue, endian/ABI probe and
   cross-target Linux PowerPC QEMU jobs. See [M2a validation](../analysis/M2a-portability.md).
+- M2b: integrated original observation/queue/scheduler pipeline, bounded
+  ingress and backpressure, fault rejection and golden full-sequence replays.
+  [M2b results](../analysis/M2b-pipeline.md).
 - The owner is traveling: continue host-side development and CI without
   requesting console testing. Generic Linux PPC execution does not validate
   the actual console ABI or hardware timings.

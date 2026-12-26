@@ -1,0 +1,16 @@
+case=0 agents=32 frames=512 decisions=3584 digest=ce6a390fd9c7d8af trace=75e839b64e00a0ae
+case=1 agents=0 frames=2048 decisions=0 digest=b738e9451172d093 trace=e8c39405976937ec
+case=2 agents=1 frames=2048 decisions=84 digest=6d80c7fe6f3cd8cd trace=4a427b6d43e6f194
+case=3 agents=1 frames=2048 decisions=1927 digest=b1634269554fda9e trace=dd91d873051c7d34
+case=4 agents=8 frames=2048 decisions=2515 digest=459829365cad8c7 trace=64f375f2151e53
+case=5 agents=16 frames=2048 decisions=8716 digest=ddf11342b5f576a8 trace=6887a042930b74a4
+case=6 agents=32 frames=2048 decisions=15589 digest=14e14ff9774d611e trace=7d9e3a855efc334e
+case=7 agents=32 frames=2048 decisions=61664 digest=2ed7fdfccc5aabef trace=35d529bc299705ba
+case=8 agents=64 frames=2048 decisions=20120 digest=2ba6befb721a71f trace=400ae038d9d5820
+case=9 agents=64 frames=2048 decisions=123328 digest=aacd18fe93724284 trace=18ac59844a163c74
+case=10 agents=128 frames=2048 decisions=12595 digest=8dd141dd8bf3a152 trace=f1ac10bcaa09322b
+case=11 agents=128 frames=2048 decisions=40240 digest=a8ff2755ac97fecd trace=ba29f818e6c2aa3f
+case=12 agents=128 frames=2048 decisions=246656 digest=b045cacea60cba1a trace=bdf4fae83eea2445
+PASS: 13 threaded pipeline cases, 25088 frames, 537018 decisions, direct/threaded/golden replay equality
+PASS: bounded ingress, malformed/order/count rejection, backpressure, reset and rollover
+pipeline_bytes=7368 frame_bytes=532 host_or_emulator_threaded_ns=89119154

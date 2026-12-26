@@ -28,6 +28,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [All eight input fingerprints and metadata](analysis/xex_inventory.tsv)
 - [M1 validation](analysis/M1-validation.md)
 - [M2a architecture portability](analysis/M2a-portability.md)
+- [M2b integrated pipeline](analysis/M2b-pipeline.md)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

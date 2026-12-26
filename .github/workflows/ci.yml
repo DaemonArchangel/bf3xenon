@@ -2,7 +2,9 @@ name: Metadata and independent AI checks
 on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -55,6 +57,7 @@ jobs:
             "$emulator" --version
             readelf -h "$build/test-portable"
             timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
+            timeout 180 "$emulator" "$build/test-pipeline"
             timeout 180 "$emulator" "$build/test-bot"
             timeout 180 "$emulator" "$build/test-scheduler"
             timeout 180 "$emulator" "$build/test-xex"

@@ -91,7 +91,7 @@ PPC jobs were separately verified successful for implementation commit
 QEMU 8.2.2 executed actual ELF32 and ELF64 big-endian PowerPC Linux binaries.
 Both reported all 129 packet sizes, 100,000 threaded records, 8,256 schedule
 combinations, 2,340 parser mutations and identical replay digest. Ubuntu host
-job also passed; macOS queued at this verification point.
+job also passed; macOS subsequently verified successful; all four M2a implementation jobs passed.
 
 | Metric | QEMU PPC32 Linux | QEMU PPC64 Linux |
 |---|---:|---:|

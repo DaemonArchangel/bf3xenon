@@ -36,6 +36,9 @@ Preserve the supplied binaries unchanged outside the repository.
 - Owner is traveling: keep work host-side until explicitly available for
   hardware validation. Label Linux PowerPC emulation as an ISA/ABI proxy,
   not native Xenon execution or console timing evidence.
+- Keep the pipeline single-producer/single-consumer, scheduler state consumer-owned,
+  and reset stopped-world only. Preserve bounded buffers and canonical golden
+  full-sequence replay checks; never silently skip rejected time steps.
 - No project license has been selected; do not add one without owner direction.
 
 ## Repository map
