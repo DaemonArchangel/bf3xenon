@@ -1,0 +1,16 @@
+name: XEX metadata checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -j2 test
+      - name: Reject tracked executable inputs
+        run: |
+          if git ls-files | grep -Ei '\.(xex|iso|pe|elf|bin|dump)$'; then
+            exit 1
+          fi

@@ -1,0 +1,12 @@
+/build/
+/inputs/
+/upload/
+*.xex
+*.XEX
+*.iso
+*.ISO
+*.pe
+*.elf
+*.bin
+*.dump
+*.log

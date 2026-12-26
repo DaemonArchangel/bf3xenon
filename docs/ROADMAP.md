@@ -1,0 +1,43 @@
+# Roadmap and evidence gates
+
+Objective from the repository's original README: bots for BF3 on Xbox 360.
+Working assumption: offline/local bot research, no live service modification.
+All milestones distinguish independent prototypes from validated title support.
+
+## M0 — intake and independent foundation (local complete)
+- Fingerprint all eight files without modifying them; identify duplicate payloads.
+- Establish repository layout, C++17 inspector, synthetic tests and CI.
+- Implement a deterministic, allocation-free reference bot decision policy on
+  synthetic observations, independent of any retail title.
+- Exit gate: all eight inputs inspect, four payload groups, malformed fixtures
+  rejected, reference decisions correct, evidence and handoff published.
+
+## M1 — metadata and AI prototype hardening
+- Add structured machine-readable reporting and bounded-memory batch comparison.
+- Expand malformed-input and deterministic mutation coverage. Prove portable
+  builds and run sanitizers; avoid retail inputs in public CI.
+- Add an original simulation/test harness for observation and intent contracts,
+  time-sliced decisions, per-agent state and deterministic replay.
+- Exit gate: reproducible synthetic scenarios and timing measurements with an
+  explicit update budget, no claim of retail runtime integration.
+
+## M2 — native console research
+- Evaluate toolchains for original homebrew code on the Xbox 360 Xenon target;
+  independently validate endianness, memory alignment, ABI and timing.
+- Use original synthetic bot workloads to measure CPU/memory budgets on a
+  suitable development console. Document required user-side setup.
+- Exit gate: verified console-run original probe, measured behavior under load.
+
+## M3 — offline bot feasibility review
+- Determine what is actually known versus unverified about title interfaces,
+  multiplayer authority, AI navigation, local match and lifecycle capabilities.
+- Assess whether documented, permission-compatible interfaces exist for adding
+  independent behavior without reconstructing game content.
+- Exit gate: an evidence-backed go/no-go decision for offline integration,
+  distinguishing synthetic AI from in-game validation.
+
+## Owner decisions
+Offline scope is a working assumption based on the repository objective; no
+console deployment has been performed. Project license remains undecided.
+No modification of retail XEX files or copyrighted gameplay reconstruction is
+part of this checkpoint.

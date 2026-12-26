@@ -1,0 +1,31 @@
+#pragma once
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace xenon {
+using Bytes = std::vector<std::uint8_t>;
+
+struct ExecutionInfo {
+    std::uint32_t media_id, version, base_version, title_id;
+    std::uint8_t platform, executable_type, disc_number, disc_count;
+    std::uint32_t savegame_id;
+};
+
+struct Metadata {
+    std::uint32_t flags = 0, payload_offset = 0, security_offset = 0;
+    std::uint32_t optional_count = 0, image_size = 0;
+    std::optional<std::uint32_t> image_base, entry_point, timestamp;
+    std::optional<std::uint16_t> encryption, compression;
+    std::optional<ExecutionInfo> execution;
+    std::string pe_name;
+    std::vector<std::string> imports, static_libraries;
+};
+
+// Read-only inspection of the outer container; no unpacking or signature verification.
+Metadata inspect(const Bytes& bytes);
+Bytes read_file(const std::string& path);
+bool same_payload(const Bytes& a, const Metadata& ma,
+                  const Bytes& b, const Metadata& mb);
+}

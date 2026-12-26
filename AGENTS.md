@@ -1,0 +1,40 @@
+# BF3Xenon agent instructions
+
+## Mission and boundaries
+
+BF3Xenon's original stated goal is bots for BF3 on Xbox 360. The working
+research scope is offline bot feasibility, using read-only metadata inspection
+and independently authored generic AI prototypes. The console target is not a
+cross-platform recompilation effort.
+Keep original analysis and independently authored generic tools separate from game
+inputs. This repository is public: do not commit original XEX/PE images, discs,
+game assets, extracted code, signatures, cryptographic keys, proprietary SDKs,
+private filesystem paths, or credentials. Do not reconstruct game content or
+implement a title-specific replica. Use synthetic, original test cases in CI.
+Preserve the supplied binaries unchanged outside the repository.
+
+## Engineering conventions
+
+- Prefer portable C/C++ (C++17 here), straightforward data structures, explicit
+  endianness and bounded reads. POSIX-friendly build tooling; avoid host-specific
+  assumptions unless isolated and documented.
+- Treat external input as untrusted. Reject malformed sizes, offsets and duplicate
+  headers; don't use packed-struct casts to read byte streams.
+- No speculative facts in reports: distinguish observed metadata, interpretation,
+  hypotheses, and unknowns. Header addresses are not observed runtime behavior.
+- Tests must run without retail content. Batch related regression tests in each
+  iteration. Run `make -j2 test` before commits; add cases for every fixed parser bug.
+- Keep source, synthetic tests, analysis results and design docs in their existing
+  directories. No large dependencies without a concrete need.
+- Prefer incremental milestones with measured results, not unsupported boot or FPS
+  claims. Keep any generic architecture probes independent of protected titles.
+- Update HANDOFF.md at each milestone and include commands, results, limitations,
+  and the next gate. Update ROADMAP.md if the plan changes.
+- CI must not fetch or use copyrighted title material.
+- No project license has been selected; do not add one without owner direction.
+
+## Repository map
+
+`include/bf3xenon/` public metadata API; `src/` implementation and CLI;
+`tests/` synthetic parser and decision-policy regression tests; `analysis/` measured results;
+`docs/` roadmap and design; `.github/workflows/` tests on supported hosts.

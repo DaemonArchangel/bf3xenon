@@ -1,2 +1,34 @@
-# bf3xenon
-Bots for BF3 on 360
+# BF3Xenon
+
+Project objective (from the original README): bots for BF3 on Xbox 360.
+The initial research target is offline bot feasibility, not a cross-platform
+port. M0 establishes a
+reproducible, read-only XEX2 metadata inventory and a portable analysis tool
+using eight owner-supplied inputs. No original game binaries, assets, keys, or
+extracted executable code are distributed here.
+
+## Quick start
+
+A C++17 compiler and Make are sufficient. No SDK, crypto library, or proprietary
+input is needed for the self-contained tests.
+
+```sh
+make -j2 test
+./build/xex-inspect --help
+# Optional: inspect your own locally supplied XEX files (never commit them).
+./build/xex-inspect /path/to/inputs/*.xex
+```
+
+The tool reads only the XEX2 outer metadata and compares stored payloads exactly.
+It does not unpack, verify signatures, translate, or execute game modules.
+
+- [M0 findings](analysis/M0-xex-feasibility.md)
+- [All eight input fingerprints and metadata](analysis/xex_inventory.tsv)
+- [Research roadmap](docs/ROADMAP.md)
+- [Agent instructions](AGENTS.md)
+- [Current handoff](HANDOFF.md)
+
+Build and tests are host-portable. Xbox 360 is the intended research target;
+no retail executable modifications or console deployment have been performed.
+The independently authored bot-policy reference operates only on synthetic
+observations and is tested separately from the XEX inspector.
