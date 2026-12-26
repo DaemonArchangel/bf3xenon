@@ -1,5 +1,6 @@
 #include "bf3xenon/xex.hpp"
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <map>
 #include <stdexcept>
@@ -71,6 +72,7 @@ Metadata inspect(const Bytes& bytes) {
     require(m.payload_offset >= 24 && m.payload_offset < bytes.size(), "invalid payload offset");
     const Reader r(bytes, m.payload_offset);
     require(m.optional_count <= (m.payload_offset-24)/8, "invalid optional header count");
+    require(m.optional_count <= 4096, "optional header count exceeds inspection limit");
     const std::size_t directory_end = 24 + std::size_t(m.optional_count)*8;
     require(m.security_offset >= directory_end, "security header overlaps directory");
     r.range(m.security_offset, 8);
@@ -109,6 +111,7 @@ Metadata inspect(const Bytes& bytes) {
     }
     if (has(0x183ff)) {
         const auto p = val(0x183ff);
+        require(r.u32(p)-4 <= 1024, "PE name exceeds inspection limit");
         m.pe_name = r.name(p+4, r.u32(p)-4);
     }
     if (has(0x103ff)) {
@@ -117,6 +120,7 @@ Metadata inspect(const Bytes& bytes) {
         require(n >= 12, "short import header");
         const auto names_size = r.u32(p+4);
         require(names_size <= n-12, "invalid import names size");
+        require(names_size <= 65536, "import names exceed inspection limit");
         const auto end = p+12+names_size;
         for (auto pos = p+12; pos < end;) {
             if (!r.u8(pos)) { ++pos; continue; }
@@ -131,6 +135,7 @@ Metadata inspect(const Bytes& bytes) {
         const auto p = val(0x200ff);
         const auto n = r.u32(p);
         require((n-4)%16 == 0, "invalid static library descriptor size");
+        require((n-4)/16 <= 4096, "static library count exceeds inspection limit");
         for (auto pos = p+4; pos < p+n; pos += 16)
             m.static_libraries.push_back(r.name(pos,8));
     }
@@ -141,5 +146,41 @@ bool same_payload(const Bytes& a, const Metadata& ma, const Bytes& b, const Meta
     require(ma.payload_offset < a.size() && mb.payload_offset < b.size(), "invalid payload comparison offsets");
     return std::equal(a.begin()+ma.payload_offset, a.end(),
                       b.begin()+mb.payload_offset, b.end());
+}
+
+std::uint64_t payload_fingerprint(const Bytes& bytes, const Metadata& metadata) {
+    require(metadata.payload_offset < bytes.size(), "invalid payload fingerprint offset");
+    std::uint64_t h=UINT64_C(14695981039346656037);
+    for (std::size_t i=metadata.payload_offset; i<bytes.size(); ++i) {
+        h ^= bytes[i];
+        h *= UINT64_C(1099511628211);
+    }
+    return h;
+}
+
+bool same_payload_file(const Bytes& bytes, const Metadata& metadata,
+                       const std::string& path, std::size_t file_size,
+                       std::size_t payload_offset) {
+    require(metadata.payload_offset < bytes.size() && payload_offset < file_size,
+            "invalid payload comparison offsets");
+    if (bytes.size()-metadata.payload_offset != file_size-payload_offset)
+        return false;
+    std::ifstream in(path,std::ios::binary | std::ios::ate);
+    require(bool(in), "cannot reopen payload reference");
+    const auto size=in.tellg();
+    require(size>=0 && static_cast<std::uintmax_t>(size)==file_size,
+            "payload reference file size changed");
+    in.seekg(static_cast<std::streamoff>(payload_offset));
+    require(bool(in),"cannot seek payload reference");
+    std::array<std::uint8_t,65536> chunk;
+    for (std::size_t p=metadata.payload_offset; p<bytes.size();) {
+        const auto n=std::min(chunk.size(),bytes.size()-p);
+        require(bool(in.read(reinterpret_cast<char*>(chunk.data()),
+                             static_cast<std::streamsize>(n))),
+                "short payload reference read");
+        if (!std::equal(chunk.begin(),chunk.begin()+n,bytes.begin()+p)) return false;
+        p+=n;
+    }
+    return true;
 }
 }

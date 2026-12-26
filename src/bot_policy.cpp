@@ -2,6 +2,7 @@
 
 namespace xenon::bot {
 Intent decide(const Observation& o, Config config) noexcept {
+    if (o.health_pct == 0) return Intent::hold;
     // Resolve survival and resource constraints before optional action.
     if (o.health_pct <= config.low_health_pct) {
         if (o.cover_available) return Intent::move_to_cover;

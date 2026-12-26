@@ -12,7 +12,7 @@ All milestones distinguish independent prototypes from validated title support.
 - Exit gate: all eight inputs inspect, four payload groups, malformed fixtures
   rejected, reference decisions correct, evidence and handoff published.
 
-## M1 — metadata and AI prototype hardening
+## M1 — metadata and AI prototype hardening (local complete)
 - Add structured machine-readable reporting and bounded-memory batch comparison.
 - Expand malformed-input and deterministic mutation coverage. Prove portable
   builds and run sanitizers; avoid retail inputs in public CI.
@@ -20,6 +20,7 @@ All milestones distinguish independent prototypes from validated title support.
   time-sliced decisions, per-agent state and deterministic replay.
 - Exit gate: reproducible synthetic scenarios and timing measurements with an
   explicit update budget, no claim of retail runtime integration.
+- Results: [M1 validation](../analysis/M1-validation.md). Native console validation remains M2.
 
 ## M2 — native console research
 - Evaluate toolchains for original homebrew code on the Xbox 360 Xenon target;

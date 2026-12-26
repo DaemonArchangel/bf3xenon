@@ -28,4 +28,11 @@ Metadata inspect(const Bytes& bytes);
 Bytes read_file(const std::string& path);
 bool same_payload(const Bytes& a, const Metadata& ma,
                   const Bytes& b, const Metadata& mb);
+// A non-cryptographic shortlist key; never use alone as an equality proof.
+std::uint64_t payload_fingerprint(const Bytes& bytes, const Metadata& metadata);
+// Exact comparison against an unchanged local reference file, in 64 KiB chunks.
+// An unavailable reference, incorrect size, or short read throws.
+bool same_payload_file(const Bytes& bytes, const Metadata& metadata,
+                       const std::string& path, std::size_t file_size,
+                       std::size_t payload_offset);
 }

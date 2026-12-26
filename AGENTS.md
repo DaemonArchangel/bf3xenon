@@ -23,7 +23,9 @@ Preserve the supplied binaries unchanged outside the repository.
 - No speculative facts in reports: distinguish observed metadata, interpretation,
   hypotheses, and unknowns. Header addresses are not observed runtime behavior.
 - Tests must run without retail content. Batch related regression tests in each
-  iteration. Run `make -j2 test` before commits; add cases for every fixed parser bug.
+  iteration. Run `make -j2 test` and `make test-json` (Python 3 test harness) before
+  commits; add cases for every fixed parser bug. Use `make bench` for original
+  scheduler workloads. Do not impose absolute wall-time CI thresholds.
 - Keep source, synthetic tests, analysis results and design docs in their existing
   directories. No large dependencies without a concrete need.
 - Prefer incremental milestones with measured results, not unsupported boot or FPS

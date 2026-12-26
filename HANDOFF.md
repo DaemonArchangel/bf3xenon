@@ -1,47 +1,56 @@
 # BF3Xenon handoff — 2026-12-26
 
-## Current checkpoint: M0
-- Repository's original README: bots for BF3 on Xbox 360. Working scope: offline
-  bot feasibility, not cross-platform recompilation.
-- All eight local owner-supplied XEX2 files inspected, fingerprinted, and compared.
-- Four distinct stored payloads; cross-disc pairs match byte-for-byte from each
-  payload offset through EOF. Outer-header differences confined to execution
-  and security information.
-- C++17 read-only parser/CLI implemented; original generic bot policy added and
-  tested against synthetic observations. No dependencies beyond compiler/Make.
-- Synthetic malformed input and comparison regression suite passed locally;
-  all eight local XEX files returned four payload groups with no parse errors.
-- ASan/UBSan parser and actual-input tests passed with leak detection disabled,
-  because LeakSanitizer cannot run under this host's tracing environment.
-- Public CI passed on Ubuntu and macOS for implementation commit
-  `e4329eef73f8fc16a0ffbdabe9b48330132aa7e4`. Both jobs passed compilation,
-  synthetic tests, and the tracked-executable guard.
-  [Verified run](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
+## Current checkpoint: M1 (local validation complete)
+
+- Original project scope: offline bot feasibility on Xbox 360, not
+  cross-platform recompilation.
+- M0: eight owner-supplied XEX2 files inspected and fingerprinted; four exact
+  stored-payload groups. Initial implementation CI passed Linux and macOS:
+  [M0 workflow](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52001032929).
+- M1: original fixed-capacity scheduler, per-agent state, deterministic
+  synthetic observations, decision-count budget, refresh-bound and replay tests.
+  Capacity 128 is a stress-test choice, not a BF3 player limit.
+- M1: JSONL CLI, bounded retained payload memory, exact 64 KiB reference
+  comparison, parser hardening and deterministic malformed-input tests.
+- Local optimized builds/test suite and ASan/UBSan (LSan disabled) passed.
+  Golden replay digest ce6a390fd9c7d8af. 8,256 scheduler population/budget
+  combinations, 2,340 parser mutations, JSONL and file comparison tests passed.
+  All eight supplied local files still yield four payload groups.
+- 15 synthetic benchmark cases (3.36M timed decisions) measured locally:
+  [raw timing CSV](analysis/M1a-host-benchmark.csv). No Xbox 360 measurements.
+- CI runs tests and benchmarks on Linux/macOS. Verify the M1 workflow result
+  against its implementation commit; configuration alone is not a green run.
 
 ## Reproduction
+
 ```sh
 make -j2 test
-./build/xex-inspect /path/to/local/inputs/*.xex
+make test-json    # Python 3
+make bench
+./build/xex-inspect --jsonl /path/to/local/inputs/*.xex
 ```
-Expected result from the supplied disc pair: eight metadata reports,
-`Unique stored payload groups: 4`; per-file hashes/fields in
-`analysis/xex_inventory.tsv`. Never commit inputs. Original executable data,
-derived code, SDKs and keys are intentionally absent.
+
+Use unchanged local inputs; never commit them. Expected JSONL summary for the
+provided files is eight successes, zero failures and four payload groups.
+The exact M0 fingerprints remain in analysis/xex_inventory.tsv.
 
 ## Read first
-AGENTS.md; analysis/M0-xex-feasibility.md; analysis/xex_inventory.tsv;
-docs/ROADMAP.md; include/bf3xenon/xex.hpp and bot_policy.hpp.
+AGENTS.md; analysis/M0-xex-feasibility.md; analysis/M1-validation.md;
+docs/ROADMAP.md; include/bf3xenon/bot_scheduler.hpp and xex.hpp.
 
-## Key unresolved items
-No plaintext image or real runtime behavior analyzed, no signature validation,
-no proven load-order or import call graph, no asset analysis, no proven offline
-multiplayer integration hooks, no Xbox 360 prototype executed. The bot policy
-has no navigation, physics, perception implementation or title ABI adapter.
-Current parser is a metadata subset, not a complete format validator; it
-keeps one copy per unique file, capped at 128 MiB per input. License still open.
+## Limitations
+No decrypted images, signature validation, proven runtime load order, access
+to a game runtime, offline multiplayer integration interfaces, or console
+execution. Bot policy only produces generic intents from synthetic observations.
+It has no actual navigation/physics/perception or title ABI adapter.
+The parser is metadata-only, not a complete format validator. Each current
+file still loads whole (128 MiB cap); prior payloads are reread in chunks as
+needed. Keep files immutable; same-size concurrent modification is not fully
+detected. Timing benchmarks only measure the independent scheduler on a host,
+not a full AI stack or console performance. License remains owner decision.
 
-## Next work
-M1: expand structured reporting and bounded-memory batches, strengthen synthetic
-coverage, and add original bot-observation/intent simulation and update-budget
-tests. Keep public CI green. Then pursue native-console original workload tests
-using independently authorized toolchains (M2).
+## Next work: M2
+Investigate an independently authorized native-console homebrew toolchain.
+Build original endian/alignment/ABI/timing probes and a console-friendly
+synthetic-decision workload. Verify toolchain and runtime on real hardware
+before making claims about Xenon performance or offline integration.

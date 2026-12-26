@@ -23,5 +23,7 @@ int main() {
     o.ammo=4; o.health_pct=65; o.cover_available=true;
     assert(decide(o,Config{70})==Intent::move_to_cover);
     assert(decide(o,Config{30})==Intent::engage);
+    o.health_pct=0;
+    assert(decide(o)==Intent::hold);
     std::cout << "PASS: independent bot-policy reference cases\n";
 }

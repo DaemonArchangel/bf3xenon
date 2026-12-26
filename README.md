@@ -9,14 +9,16 @@ extracted executable code are distributed here.
 
 ## Quick start
 
-A C++17 compiler and Make are sufficient. No SDK, crypto library, or proprietary
+A C++17 compiler and Make are sufficient for core builds and tests. Python 3 is used only for the optional JSONL integration test. No SDK, crypto library, or proprietary
 input is needed for the self-contained tests.
 
 ```sh
 make -j2 test
+make test-json    # optional; Python 3
+make bench        # original synthetic scheduler workload
 ./build/xex-inspect --help
 # Optional: inspect your own locally supplied XEX files (never commit them).
-./build/xex-inspect /path/to/inputs/*.xex
+./build/xex-inspect --jsonl /path/to/inputs/*.xex
 ```
 
 The tool reads only the XEX2 outer metadata and compares stored payloads exactly.
@@ -24,6 +26,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 
 - [M0 findings](analysis/M0-xex-feasibility.md)
 - [All eight input fingerprints and metadata](analysis/xex_inventory.tsv)
+- [M1 validation](analysis/M1-validation.md)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

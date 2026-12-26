@@ -1,4 +1,4 @@
-name: XEX metadata checks
+name: Metadata and independent AI checks
 on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
@@ -9,6 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: make -j2 test
+      - run: make test-json
+      - run: make bench
       - name: Reject tracked executable inputs
         run: |
           if git ls-files | grep -Ei '\.(xex|iso|pe|elf|bin|dump)$'; then

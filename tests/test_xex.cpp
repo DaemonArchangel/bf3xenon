@@ -1,5 +1,9 @@
 #include "bf3xenon/xex.hpp"
 #include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <unistd.h>
 #include <iostream>
 #include <stdexcept>
 using namespace xenon;
@@ -57,5 +61,45 @@ int main() {
     put(b,160,4); b[168]='a'; b[169]='b'; b[170]='c'; b[171]='d'; rejected(b);
     b[171]=0; assert(inspect(b).imports==std::vector<std::string>{"abc"});
     b=a; put(b,48,0x200ff); put(b,52,156); put(b,156,5); rejected(b);
+    // Exercise the exact file comparator directly, including mismatch after
+    // two full chunks and mismatched header offsets. Don't rely on the hash.
+    char temp[]="build/payload-test-XXXXXX";
+    const int fd=mkstemp(temp);
+    assert(fd>=0);
+    assert(close(fd)==0);
+    auto write=[&](const Bytes& data) {
+        std::ofstream f(temp,std::ios::binary|std::ios::trunc);
+        assert(f.write(reinterpret_cast<const char*>(data.data()),data.size()));
+        f.close(); assert(f);
+    };
+    Bytes current(256+131333,0x5a), reference(17+131333,0x5a);
+    Metadata mc; mc.payload_offset=256;
+    Metadata mr; mr.payload_offset=17;
+    assert(payload_fingerprint(current,mc)==payload_fingerprint(reference,mr));
+    write(reference);
+    assert(same_payload_file(current,mc,temp,reference.size(),17));
+    reference.back()^=1;
+    assert(payload_fingerprint(current,mc)!=payload_fingerprint(reference,mr));
+    write(reference);
+    assert(!same_payload_file(current,mc,temp,reference.size(),17));
+    reference.pop_back(); write(reference);
+    bool size_rejected=false;
+    try { (void)same_payload_file(current,mc,temp,reference.size()+1,17); }
+    catch(const std::runtime_error&) { size_rejected=true; }
+    assert(size_rejected);
+    assert(std::remove(temp)==0);
+    std::size_t mutated=0;
+    for(std::size_t i=0;i<a.size();++i) for(unsigned bit=0;bit<8;++bit) {
+        b=a; b[i]^=std::uint8_t(1u<<bit);
+        try { (void)inspect(b); } catch(const std::runtime_error&) {}
+        ++mutated;
+    }
+    for(std::size_t len=0;len<a.size();++len) {
+        b=Bytes(a.begin(),a.begin()+len);
+        try { (void)inspect(b); } catch(const std::runtime_error&) {}
+        ++mutated;
+    }
+    assert(mutated==2340);
+    std::cout << "PASS: 2,340 synthetic single-bit and truncation mutations\n";
     std::cout << "PASS: synthetic metadata, payload grouping and malformed input tests\n";
 }
