@@ -3,16 +3,50 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
     timeout-minutes: 15
+    name: Linux ${{ matrix.name }}
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - name: GCC
+            compiler: g++
+          - name: Clang
+            compiler: clang++-18
     steps:
       - uses: actions/checkout@v4
-      - run: make -j2 test
-      - run: make test-json
-      - run: make bench
+      - name: Install Clang and sanitizer runtimes
+        if: matrix.name == 'Clang'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang-18 libclang-rt-18-dev
+      - name: Compiler version
+        run: ${{ matrix.compiler }} --version
+      - run: make -j2 CXX=${{ matrix.compiler }} test
+      - run: make CXX=${{ matrix.compiler }} test-json
+      - run: make CXX=${{ matrix.compiler }} bench
+      - name: AddressSanitizer and UndefinedBehaviorSanitizer
+        if: matrix.name == 'Clang'
+        env:
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          make -j2 BUILD=build/asan CXX=${{ matrix.compiler }} \
+            CXXFLAGS="-O1 -g -std=c++17 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all" test
+      - name: ThreadSanitizer (threaded queue and pipeline)
+        if: matrix.name == 'Clang'
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+        run: |
+          # Clang 18 TSan needs a compatible virtual address layout.
+          # Limit mmap randomization only in this disposable hosted runner.
+          if [ "$(sysctl -n vm.mmap_rnd_bits)" -gt 28 ]; then
+            sudo sysctl -w vm.mmap_rnd_bits=28
+          fi
+          make -j2 BUILD=build/tsan CXX=${{ matrix.compiler }} \
+            CXXFLAGS="-O1 -g -std=c++17 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=thread" \
+            build/tsan/test-portable build/tsan/test-pipeline
+          ./build/tsan/test-portable
+          ./build/tsan/test-pipeline
       - name: Reject tracked executable inputs
         run: |
           if git ls-files | grep -Ei '\.(xex|iso|pe|elf|bin|dump)$'; then
