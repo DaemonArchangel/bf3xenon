@@ -89,6 +89,10 @@ title-specific integration claims.
   only in 20 leading bytes each; their meaning is unknown. No runtime provider
   or mode selection established. ZIP audit and inventory coverage tests use
   synthetic files only.
+- M3d (local validation passed): [provider contract v2](../analysis/M3d-provider-contract.md)
+  removes roster enumeration order assumptions and validates complete, matched
+  delivery receipts. Uncertain acceptance faults without retries. Independent
+  tests pass; real authoritative provider still unverified.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

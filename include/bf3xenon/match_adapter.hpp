@@ -5,7 +5,7 @@ namespace xenon::portable {
 // Original provider contract, NOT Frostbite/Xbox ABI or network protocol.
 // A provider must implement these capabilities in a permission-compatible,
 // genuinely offline local environment. Merely declaring bits is not proof.
-inline constexpr std::uint32_t adapter_version=1;
+inline constexpr std::uint32_t adapter_version=2;
 enum Capability : std::uint32_t {
     local_authority=1u<<0, match_lifecycle=1u<<1, agent_lifecycle=1u<<2,
     observations=1u<<3, command_delivery=1u<<4
@@ -34,18 +34,28 @@ struct CommandBatch {
     std::size_t count=0;
     std::array<Command,bot::max_agents> commands{};
 };
+// A receipt is a provider claim of complete acceptance, not proof that the
+// actions changed the external simulation. The provider must not claim
+// success on queued, partial or uncertain delivery.
+struct DeliveryReceipt {
+    std::uint64_t session=0,tick=UINT64_MAX;
+    std::size_t accepted=0;
+};
 
 // One context per session; all calls synchronous; no reentry or retained
 // references. Context outlives adapter session. begin(false) acquires nothing;
+// observe must fill exactly one value per roster ID, in any order;
 // begin(true) requires end even if roster invalid. deliver(false) means the
 // result is uncertain: adapter faults and never retries automatically.
+// deliver(true) also requires a matching, complete receipt; malformed
+// receipts fault without retry. Receipts are not independently verified.
 // end(false) leaves cleanup pending; a later stop may retry cleanup.
 struct MatchProvider {
     std::uint32_t version=0,capabilities=0;
     void* context=nullptr;
     bool (*begin)(void*,std::size_t,Roster&) noexcept=nullptr;
     bool (*observe)(void*,std::uint64_t,ObservationBatch&) noexcept=nullptr;
-    bool (*deliver)(void*,const CommandBatch&) noexcept=nullptr;
+    bool (*deliver)(void*,const CommandBatch&,DeliveryReceipt&) noexcept=nullptr;
     bool (*end)(void*) noexcept=nullptr;
 };
 struct MatchRequest {
@@ -56,7 +66,7 @@ enum class MatchState { idle, active, faulted };
 enum class MatchStatus {
     ok, bad_request, unsupported, already_started, not_active,
     begin_failed, bad_roster, observation_failed, bad_observation,
-    pipeline_failed, delivery_failed, cleanup_failed
+    pipeline_failed, delivery_failed, cleanup_failed, bad_receipt
 };
 
 // Single owner, stopped-world start/stop. Ticks are never silently skipped:
@@ -76,6 +86,9 @@ private:
     }
     MatchProvider provider_{};
     Roster roster_{};
+    // Sorted roster indices for bounded ID lookup without allocation.
+    static_assert(bot::max_agents<=UINT8_MAX,"Roster index must fit in a byte");
+    std::array<std::uint8_t,bot::max_agents> roster_order_{};
     ObservationBatch observations_{};
     CommandBatch commands_{};
     FramePipeline pipeline_{};

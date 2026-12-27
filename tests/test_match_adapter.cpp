@@ -1,5 +1,6 @@
 #include "bf3xenon/match_adapter.hpp"
 #include "bf3xenon/synthetic_workload.hpp"
+#include <algorithm>
 #include <cassert>
 #include <iostream>
 
@@ -7,19 +8,26 @@ using namespace xenon;
 using namespace xenon::portable;
 namespace {
 enum class Fault { none, begin, roster_id, roster_count, roster_duplicate,
-    roster_session, observe, session, tick, count, identity, invalid_health,
-    missing_health, delivery, cleanup };
+    roster_session, observe, session, tick, missing_tick, count, identity, unknown_id,
+    invalid_health, missing_health, delivery, delivery_after_accept, receipt_missing,
+    receipt_session, receipt_tick, receipt_partial, receipt_excess, cleanup };
 struct Mock {
     Fault fault=Fault::none;
     std::size_t count=0,budget=0;
     std::uint64_t session=0,tick=0;
     unsigned begins=0,observes=0,deliveries=0,ends=0;
     std::uint64_t decisions=0;
-    bool active=false;
+    bool active=false,shuffle=false,explicit_order=false;
+    std::array<std::size_t,bot::max_agents> order{};
     bot::Scheduler reference{};
     bot::Config config{};
     std::array<bot::Observation,bot::max_agents> last{};
-    static AgentId id(std::size_t i) {return static_cast<AgentId>(1000+i*11);}
+    static AgentId id(std::size_t i) {
+        // Unsorted IDs, including extremes, distinct from ordinal positions.
+        if(i==0)return UINT32_MAX;
+        if(i==1)return 1;
+        return static_cast<AgentId>(1000+((i*73)%128)*11);
+    }
     static Mock& from(void* p){return *static_cast<Mock*>(p);}
     static bool begin(void* p,std::size_t n,Roster& r) noexcept {
         auto& m=from(p);++m.begins;
@@ -39,20 +47,25 @@ struct Mock {
         auto& m=from(p);++m.observes;
         assert(m.active && tick==m.tick);
         if(m.fault==Fault::observe)return false;
-        batch.session=m.session;batch.tick=tick;batch.count=m.count;
-        for(std::size_t i=0;i<m.count;++i) {
-            batch.ids[i]=id(i);
+        batch.session=m.session;batch.count=m.count;
+        if(m.fault!=Fault::missing_tick)batch.tick=tick;
+        for(std::size_t i=0;i<m.count;++i)
             m.last[i]=bot::synthetic_observation(42,static_cast<std::uint32_t>(tick),static_cast<unsigned>(i));
-            if(m.fault!=Fault::missing_health || i!=0)batch.values[i]=m.last[i];
+        for(std::size_t i=0;i<m.count;++i) {
+            const auto slot=m.explicit_order?m.order[i]:m.shuffle?
+                ((tick%2?m.count-1-i:i)+tick%m.count)%m.count:i;
+            batch.ids[i]=id(slot);
+            if(m.fault!=Fault::missing_health || i!=0)batch.values[i]=m.last[slot];
         }
         if(m.fault==Fault::session)++batch.session;
         if(m.fault==Fault::tick)++batch.tick;
         if(m.fault==Fault::count)batch.count=bot::max_agents+1;
-        if(m.fault==Fault::identity)batch.ids[0]=id(1);
+        if(m.fault==Fault::identity)batch.ids[0]=batch.ids[1];
+        if(m.fault==Fault::unknown_id)batch.ids[0]=42;
         if(m.fault==Fault::invalid_health)batch.values[0].health_pct=101;
         return true;
     }
-    static bool deliver(void* p,const CommandBatch& commands) noexcept {
+    static bool deliver(void* p,const CommandBatch& commands,DeliveryReceipt& receipt) noexcept {
         auto& m=from(p);++m.deliveries;
         assert(m.active && commands.session==m.session && commands.tick==m.tick);
         assert(commands.count==m.budget);
@@ -65,6 +78,15 @@ struct Mock {
         }
         if(m.fault==Fault::delivery)return false;
         ++m.tick;m.decisions+=commands.count;
+        // Even with bad or missing receipts, external acceptance may already
+        // have happened. Never allow the adapter to retry this batch.
+        if(m.fault==Fault::delivery_after_accept)return false;
+        if(m.fault==Fault::receipt_missing)return true;
+        receipt={commands.session,commands.tick,commands.count};
+        if(m.fault==Fault::receipt_session)++receipt.session;
+        if(m.fault==Fault::receipt_tick)++receipt.tick;
+        if(m.fault==Fault::receipt_partial)--receipt.accepted;
+        if(m.fault==Fault::receipt_excess)++receipt.accepted;
         return true;
     }
     static bool end(void* p) noexcept {
@@ -84,6 +106,8 @@ void negotiation() {
         assert(a.start(p,{2,1})==MatchStatus::unsupported);
     }
     p=m.provider();p.version=adapter_version+1;
+    assert(a.start(p,{2,1})==MatchStatus::unsupported);
+    p=m.provider();p.version=1;
     assert(a.start(p,{2,1})==MatchStatus::unsupported);
     p=m.provider();p.begin=nullptr;assert(a.start(p,{2,1})==MatchStatus::unsupported);
     p=m.provider();p.observe=nullptr;assert(a.start(p,{2,1})==MatchStatus::unsupported);
@@ -106,19 +130,27 @@ void failures() {
         assert(a.state()==MatchState::faulted && a.advance()==MatchStatus::not_active);
         assert(!m.observes&&!m.deliveries && a.stop()==MatchStatus::ok && m.ends==1);
     }
-    for(const auto f:{Fault::observe,Fault::session,Fault::tick,Fault::count,Fault::identity,
-                      Fault::invalid_health,Fault::missing_health,Fault::delivery}) {
+    for(const auto f:{Fault::observe,Fault::session,Fault::tick,Fault::missing_tick,
+                      Fault::count,Fault::identity,Fault::unknown_id,Fault::invalid_health,
+                      Fault::missing_health,Fault::delivery,Fault::delivery_after_accept,
+                      Fault::receipt_missing,Fault::receipt_session,Fault::receipt_tick,
+                      Fault::receipt_partial,Fault::receipt_excess}) {
         MatchAdapter a;Mock m;m.budget=1;
         assert(a.start(m.provider(),{2,1})==MatchStatus::ok);
         assert(a.advance()==MatchStatus::ok);
         const auto before=a.scheduler().fingerprint();
         m.fault=f;
+        const bool delivery=f==Fault::delivery || f==Fault::delivery_after_accept;
+        const bool receipt=f==Fault::receipt_missing || f==Fault::receipt_session ||
+            f==Fault::receipt_tick || f==Fault::receipt_partial || f==Fault::receipt_excess;
         const auto expected=f==Fault::observe?MatchStatus::observation_failed:
-            f==Fault::delivery?MatchStatus::delivery_failed:MatchStatus::bad_observation;
+            delivery?MatchStatus::delivery_failed:receipt?MatchStatus::bad_receipt:MatchStatus::bad_observation;
         assert(a.advance()==expected && a.state()==MatchState::faulted && a.delivered_ticks()==1);
-        if(f!=Fault::delivery)assert(a.scheduler().fingerprint()==before && m.deliveries==1);
+        if(!delivery && !receipt)assert(a.scheduler().fingerprint()==before && m.deliveries==1);
         else assert(a.scheduler().tick()==2 && m.deliveries==2);
-        assert(a.advance()==MatchStatus::not_active && m.observes==2);
+        if(receipt || f==Fault::delivery_after_accept)assert(m.tick==2 && m.decisions==2);
+        const auto deliveries=m.deliveries;
+        assert(a.advance()==MatchStatus::not_active && m.observes==2 && m.deliveries==deliveries);
         assert(a.start(m.provider(),{2,1})==MatchStatus::already_started);
         m.fault=Fault::cleanup;
         assert(a.stop()==MatchStatus::cleanup_failed && a.state()==MatchState::faulted);
@@ -129,15 +161,39 @@ void failures() {
         assert(a.advance()==MatchStatus::ok && a.stop()==MatchStatus::ok);
     }
 }
+void initial_tick_sentinels() {
+    for(const auto f:{Fault::missing_tick,Fault::receipt_missing}) {
+        MatchAdapter a;Mock m;m.budget=1;m.fault=f;
+        assert(a.start(m.provider(),{2,1})==MatchStatus::ok);
+        assert(a.advance()==(f==Fault::missing_tick?MatchStatus::bad_observation:MatchStatus::bad_receipt));
+        assert(a.delivered_ticks()==0 && a.state()==MatchState::faulted);
+        assert(a.stop()==MatchStatus::ok);
+    }
+}
+void permutations() {
+    constexpr unsigned count=5;
+    MatchAdapter a;Mock m;m.budget=3;m.explicit_order=true;
+    for(unsigned i=0;i<count;++i)m.order[i]=i;
+    assert(a.start(m.provider(),{count,m.budget})==MatchStatus::ok);
+    unsigned permutations=0;
+    do {
+        assert(a.advance()==MatchStatus::ok);
+        assert(a.scheduler().fingerprint()==m.reference.fingerprint());
+        ++permutations;
+    } while(std::next_permutation(m.order.begin(),m.order.begin()+count));
+    assert(permutations==120 && m.deliveries==120 && a.delivered_ticks()==120);
+    assert(m.decisions==360 && a.stop()==MatchStatus::ok);
+}
 }
 int main() {
-    negotiation();failures();
+    negotiation();failures();initial_tick_sentinels();permutations();
     std::uint64_t ticks=0,decisions=0;unsigned sessions=0;
     for(unsigned count:{1u,2u,7u,32u,64u,128u}) for(unsigned budget:{1u,4u,16u,128u}) {
         if(budget>count)continue;
         Mock m;m.budget=budget;m.config.low_health_pct=static_cast<std::uint8_t>((count+budget)%101);
         MatchAdapter adapter;
         for(unsigned iteration=0;iteration<2;++iteration) {
+            m.shuffle=iteration==1;
             assert(adapter.start(m.provider(),{count,budget,m.config})==MatchStatus::ok);
             assert(adapter.start(m.provider(),{count,budget,m.config})==MatchStatus::already_started);
             for(unsigned tick=0;tick<256;++tick) {
@@ -152,5 +208,7 @@ int main() {
     }
     std::cout<<"PASS: "<<sessions<<" independent mock sessions, "<<ticks<<" delivered ticks, "
              <<decisions<<" validated commands, capability/roster/fault/cleanup gates\n"
+             <<"PASS: 120 exhaustive observation permutations, 360 additional commands; "
+             <<"14 reordered sessions, receipt validation and no retry after uncertain acceptance\n"
              <<"adapter_bytes="<<sizeof(MatchAdapter)<<" (host or emulator ABI; not native console measurement)\n";
 }

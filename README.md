@@ -44,6 +44,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M3a interface evidence and provider adapter](analysis/M3a-interface-evidence.md)
 - [Metadata-only extracted disc inventory utility](src/disc_inventory.py)
 - [M3c archive evidence and provenance check](analysis/M3c-archive-evidence.md)
+- [M3d provider contract v2 and acceptance validation](analysis/M3d-provider-contract.md)
 - [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
