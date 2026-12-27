@@ -21,6 +21,7 @@ make arch-object    # independent freestanding relocatable object
 make arch-link      # link-only callable ELF experiment, not runnable
 make workload-object # integrated original workload partial link, not runnable
 make workload-link   # independent callable original workload, not an OS executable
+make adapter-object  # original generic provider interface, link-only
 ./build/xex-inspect --help
 # Optional: inspect your own locally supplied XEX files (never commit them).
 ./build/xex-inspect --jsonl /path/to/inputs/*.xex
@@ -40,6 +41,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2f static link and toolchain discovery](analysis/M2f-link-and-toolchain.md)
 - [M2g structured diagnostic traces](analysis/M2g-diagnostics.md)
 - [M2h integrated original workload/compiler gate](analysis/M2h-workload-probe.md)
+- [M3a interface evidence and provider adapter](analysis/M3a-interface-evidence.md)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

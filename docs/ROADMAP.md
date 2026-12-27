@@ -71,9 +71,15 @@ All milestones distinguish independent prototypes from validated title support.
   occur when the owner has physical access.
 - Exit gate: verified console-run original probe, measured behavior under load.
 
-## M3 — offline bot feasibility review
-This review can run in parallel with M2e–h where documentation and read-only
-metadata suffice. No unsupported title-specific integration claims.
+## M3 — offline bot feasibility review (in progress)
+This review can run in parallel with remaining M2 preparation. No unsupported
+title-specific integration claims.
+- M3a: [public interface evidence and independent MatchProvider adapter](../analysis/M3a-interface-evidence.md),
+  bounded capability/roster/tick validation and mock command delivery; host
+  tests green, target compile and cross CI pending. No concrete game provider.
+- M3b: read-only owner disc path/size listing and permission-compatible interface
+  evidence; require a concrete local-session/authority provider before
+  claiming game integration.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

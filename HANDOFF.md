@@ -91,6 +91,15 @@
   green. 128 independent host BXP1 invocations green.
   [Details](analysis/M2h-workload-probe.md).
 
+- M3a: [public interface evidence and provider boundary](analysis/M3a-interface-evidence.md).
+  Previous documentation-only [52023724983](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023724983)
+  green. New original adapter negotiates capability/version/callback gates,
+  validates roster/session/tick and delivers only scheduled intents. Local
+  28 mock sessions, 7,168 ticks, 101,376 commands; failure/cleanup tests green.
+  Combined host object audit passes. Host/PPC tests and pinned candidate
+  compilation added; CI pending. No actual title provider has been established.
+  Owner asked for metadata-only disc path/size list when available.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -102,6 +111,8 @@ make arch-object
 make arch-link
 make workload-object
 make workload-link
+make adapter-object
+python3 tests/audit_workload_object.py build/adapter-core.o x86_64 build/workload --adapter
 python3 tests/audit_arch_link.py build/workload-link.elf x86_64 --workload
 python3 tests/audit_workload_object.py build/workload-core.o x86_64 build/workload
 python3 tests/audit_arch_link.py build/arch-probe-link.elf x86_64
@@ -114,7 +125,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -129,9 +140,10 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-M2h.2 full static link CI is green. Remaining host work: reproducible
-original probe preparation and evidence-based documented interface review;
-no native execution or integration claimed. Continue the
+M2h.2 full static link CI is green. M3a provider contract and local tests
+passed; verify host/PPC and candidate CI. M3b review owner metadata listing
+when available and evidence of a permission-compatible concrete provider.
+Continue independent test preparation; no native execution or integration claimed. Continue the
 documented-interface feasibility review concurrently where host-side evidence
 allows it. Defer physical
 execution only. State the actual hardware dependency and proposed minimal

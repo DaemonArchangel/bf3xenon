@@ -14,7 +14,7 @@ SOURCES = ("bot_policy", "bot_scheduler", "synthetic_workload", "snapshot",
            "frame_pipeline", "diagnostic", "workload_probe")
 
 
-def audit(path, machine, stack_dir):
+def audit(path, machine, stack_dir, adapter=False):
     elfclass, endian, label = MACHINES[machine]
     header = readelf(path, "-h")
     fields = dict(line.strip().split(":", 1) for line in header.splitlines()
@@ -42,6 +42,9 @@ def audit(path, machine, stack_dir):
                      "DiagnosticTrace6append", "encode_snapshot", "decode_snapshot",
                      "synthetic_observation"):
         assert any(required in name for name in exports), required
+    if adapter:
+        for required in ("MatchAdapter5start", "MatchAdapter7advance", "MatchAdapter4stop"):
+            assert any(required in name for name in exports), required
     unknown = sorted(name for name in unresolved
                      if name not in MEMORY and not COMPILER.fullmatch(name))
     sections = readelf(path, "-SW")
@@ -64,7 +67,7 @@ def audit(path, machine, stack_dir):
     print("Allocated section bytes (without link padding):", totals)
     max_frame = (0, "")
     entries = 0
-    for source in SOURCES:
+    for source in SOURCES + (("match_adapter",) if adapter else ()):
         path = pathlib.Path(stack_dir) / (source + ".su")
         assert path.is_file(), f"Missing stack report: {path}"
         for line in path.read_text().splitlines():
@@ -86,5 +89,6 @@ if __name__ == "__main__":
     parser.add_argument("object")
     parser.add_argument("machine", choices=("x86_64", "ppc32"))
     parser.add_argument("stack_dir")
+    parser.add_argument("--adapter", action="store_true")
     args = parser.parse_args()
-    audit(args.object, args.machine, args.stack_dir)
+    audit(args.object, args.machine, args.stack_dir, args.adapter)

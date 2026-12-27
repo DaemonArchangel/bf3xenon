@@ -1,0 +1,103 @@
+# M3a — offline interface evidence and original provider adapter
+
+## Evidence, not assumptions
+
+M2h final static-link candidate and four host/PPC Linux jobs passed; the
+documentation-only follow-up [52023724983](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52023724983)
+also passed. Our original workload links for the Xenon candidate but is not
+a runnable console package or a title-integrated bot.
+
+Public reference review (2026-12-26):
+- [EA Xbox 360 BF3 manual](https://eaassets-a.akamaihd.net/eahelp/manuals/battlefield-3-manuals_Microsoft%20XBOX360.pdf),
+  multiplayer and co-op sections: documents online match selection, social
+  and progression features. It does not document an offline local server or
+  an extension interface for developers. Absence in this player manual does
+  not prove that underlying internal features are absent.
+- [EA online services shutdown list](https://www.ea.com/legal/service-updates/a-h):
+  BF3 on Xbox 360 and PS3 is listed under November 7, 2024. The official
+  online service is not a viable dependency for this offline project.
+- [Venice Unleashed mod structure](https://docs.veniceunleashed.net/modding/structure/)
+  documents separate client/server/shared extensions; the [server setup page](https://docs.veniceunleashed.net/hosting/setup-win/)
+  documents a Windows-hosted VU server. Useful architectural comparison only:
+  neither establishes an Xbox 360 extension interface or compatibility with
+  the unmodified console client. No VU code or game code was copied.
+- Our own [M0 metadata inventory](M0-xex-feasibility.md) establishes four
+  exact stored-payload pairs across campaign and multiplayer, not a decoded
+  call graph, local server or navigation interface.
+
+| Requirement | Current Xbox 360 evidence | Gate |
+|---|---|---|
+| Local match initialization | No documented provider identified | Unverified |
+| Offline simulation authority | No documented provider identified | Unverified |
+| Stable agent IDs and creation/cleanup | No documented provider identified | Unverified |
+| Observation source and navigation | Campaign exists; reuse not verified | Unverified |
+| Command acceptance and action dispatch | No documented provider identified | Unverified |
+| Native runtime/ABI | Xenon candidate static link, not execution | Unverified |
+
+A component loader would not create match authority by itself. A server tool
+for a different platform is not a verified Xbox 360 solution. A speculative
+replacement of the proprietary server or a title-specific recreation is not
+part of this design. The next evidence item is a read-only listing of file
+paths and sizes from the two owner-held discs (requested, not needed for mock
+validation). Look for additional modules/documentation without extracting
+or publishing game payloads. A filename alone does not prove function.
+
+## Independently authored provider boundary
+
+The MatchProvider C++ contract is original and deliberately abstract, not a
+Frostbite protocol, DLL interface, hook table, replacement server or title ABI.
+It requires five explicit capabilities: offline authority, match lifecycle,
+agent lifecycle, observations and command delivery. All four callbacks must
+exist and the contract version must match. Capability values are declarations,
+not verified authorization or proof of real authority. Only the synthetic
+provider is implemented.
+
+- start validates request, capabilities, callbacks and the provider's bounded
+  nonzero session ID and distinct nonzero agent IDs; a successful but malformed
+  begin requires cleanup and prevents observation or delivery.
+- advance validates the provider's session/tick/count/ID order and health data,
+  then submits one snapshot to the existing FramePipeline. It emits only
+  the budgeted intent decisions, in round-robin scheduler order, addressed to
+  stable IDs. A provider must fully fill observations for the current roster.
+- stop is explicit; a failed cleanup stays faulted. Observation/pipeline or
+  delivery failure halts subsequent advances; no automatic retry of delivery
+  (it may have partly succeeded externally). Scheduler state can be one
+  step ahead of delivered ticks after an uncertain delivery, deliberately
+  preserved for diagnostics; cleanup and new session required.
+- Provider owns actual agent creation, platform action execution and cleanup.
+  Stable IDs represent agents for the session, not avatars or arbitrary
+  title-memory addresses. Dynamic roster changes, death/respawn semantics,
+  pathfinding and any concrete title mapping remain outside this increment.
+- Single-owner synchronous calls; no reentry, dynamic allocation, retained
+  references or actual platform calls. Provider context must outlive the
+  session. No game network traffic, game-memory operations or title binaries.
+
+Local hosted test: 28 independent mock sessions, 7,168 delivered ticks,
+101,376 commands verified against a serial scheduler; six populations and
+variable decision budgets. Capability/version/callback/argument failures,
+malformed rosters, stale session/tick, wrong count/ID, missing or malformed
+health, observation/delivery failure, failed cleanup, explicit retry and
+restart are checked. All local core/JSONL/scheduler tests passed. GCC host
+adapter object 10,576 bytes in memory (not target size or timing); combined
+relocatable audit passes with only a known ordinary byte-memory helper.
+Host and Linux PPC CI run the mock tests. Pinned Xenon candidate compiles
+and partially links the adapter object with the existing workload, independently
+audits exports, dependencies and stack frames; it does not run the adapter or
+contain an actual provider. CI results pending.
+
+## Reproduce
+
+```sh
+make -j2 test
+make test-json
+make bench
+make adapter-object
+python3 tests/audit_workload_object.py build/adapter-core.o x86_64 build/workload --adapter
+```
+
+M3 next: assess the metadata-only listing when supplied, determine whether a
+permission-compatible provider exists and verify the real interface contracts
+before implementing any title-specific adapter. If none can be established,
+report that evidence limitation explicitly, rather than claiming that a
+green synthetic provider or the presence of campaign AI resolves multiplayer.
+No physical console test is requested at this checkpoint.

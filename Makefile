@@ -4,7 +4,7 @@ CXXFLAGS ?= -O2 -g
 CXXFLAGS += -std=c++17 -Wall -Wextra -Wpedantic
 BUILD := build
 
-.PHONY: all test test-json bench pipeline-bench arch-object arch-link workload-object workload-link portable-probes clean
+.PHONY: all test test-json bench pipeline-bench arch-object arch-link workload-object workload-link adapter-object portable-probes clean
 all: $(BUILD)/xex-inspect $(BUILD)/bot-bench $(BUILD)/pipeline-bench
 
 $(BUILD):
@@ -45,6 +45,12 @@ $(BUILD)/test-pipeline: tests/test_pipeline.cpp $(BOT_SRCS) $(BOT_HEADERS) $(POR
 
 $(BUILD)/pipeline-bench: src/pipeline_bench.cpp $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -pthread src/pipeline_bench.cpp $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(LDFLAGS) -o $@
+
+ADAPTER_SRCS := src/match_adapter.cpp
+ADAPTER_HEADERS := include/bf3xenon/match_adapter.hpp
+
+$(BUILD)/test-match-adapter: tests/test_match_adapter.cpp $(ADAPTER_SRCS) $(ADAPTER_HEADERS) $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_match_adapter.cpp $(ADAPTER_SRCS) $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(LDFLAGS) -o $@
 
 DIAGNOSTIC_SRCS := src/diagnostic.cpp
 DIAGNOSTIC_HEADERS := include/bf3xenon/diagnostic.hpp
@@ -93,6 +99,16 @@ $(BUILD)/workload-core.o: $(WORKLOAD_OBJS)
 
 workload-object: $(BUILD)/workload-core.o
 
+# Candidate compile/link audit only; callbacks still require an actual provider.
+$(BUILD)/workload/match_adapter.o: $(ADAPTER_SRCS) $(ADAPTER_HEADERS) $(WORKLOAD_HEADERS) | $(BUILD)
+	mkdir -p $(BUILD)/workload
+	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -fstack-usage -c $(ADAPTER_SRCS) -o $@
+
+$(BUILD)/adapter-core.o: $(BUILD)/workload-core.o $(BUILD)/workload/match_adapter.o
+	$(CXX) $(ARCHFLAGS) -nostdlib -nostartfiles -nodefaultlibs -no-pie -Wl,-r -Wl,--build-id=none $^ -o $@
+
+adapter-object: $(BUILD)/adapter-core.o
+
 $(BUILD)/workload-memory.o: src/workload_memory.cpp | $(BUILD)
 	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-builtin -fno-pic -fno-pie $(ARCHFLAGS) -c $< -o $@
 
@@ -111,9 +127,9 @@ $(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+portable-probes: $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
 
-test: $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+test: $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
@@ -123,6 +139,7 @@ test: $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnos
 	./$(BUILD)/test-diagnostic
 	./$(BUILD)/test-workload
 	./$(BUILD)/test-workload-memory
+	./$(BUILD)/test-match-adapter
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 
