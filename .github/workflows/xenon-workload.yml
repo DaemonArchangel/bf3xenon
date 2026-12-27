@@ -43,7 +43,7 @@ jobs:
           mkdir -p "$input/include/bf3xenon" "$input/src" "$build/stack"
           cp Makefile "$input/"
           cp src/workload_memory.cpp src/arch_link.ld "$input/src/"
-          for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe match_adapter; do
+          for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe match_adapter provider_conformance; do
             cp "src/$name.cpp" "$input/src/"
             cp "include/bf3xenon/$name.hpp" "$input/include/bf3xenon/"
           done
@@ -73,7 +73,7 @@ jobs:
             test "$(stat -c '%s' "$output/$file")" -le 1048576
             cp -- "$output/$file" "$build/"
           done
-          for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe match_adapter; do
+          for name in bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe match_adapter provider_conformance; do
             report="$output/workload/$name.su"
             test -f "$report" && test ! -L "$report"
             test "$(stat -c '%s' "$report")" -le 65536

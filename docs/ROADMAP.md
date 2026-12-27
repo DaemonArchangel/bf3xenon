@@ -97,6 +97,10 @@ title-specific integration claims.
   Generic provider v3 validates instance identity, suppresses unavailable
   slots, requires empty tick receipts and rejects stale generations. Provider
   must check instance identity at application; real authority remains unverified.
+- M3f (local validation passed): [provider conformance harness](../analysis/M3f-provider-conformance.md)
+  validates session admission, exact acknowledged event readback and cleanup
+  using a separate witness, without changing the provider v3 contract.
+  Actual provider/witness independence, local authority and effects unverified.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

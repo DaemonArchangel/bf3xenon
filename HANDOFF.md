@@ -139,6 +139,13 @@
   all earlier goldens preserved. Local core/JSONL/bench and object audit
   passed. M3d all five CI jobs passed. Actual provider still unverified.
 
+- M3f: [provider conformance and independent readback](analysis/M3f-provider-conformance.md).
+  Optional bounded harness works with unchanged provider v3; verifies session,
+  roster, exact event readback and cleanup with separate witness. 26 synthetic
+  sessions, 3,328 ticks, 37,824 independently read-back events. All local
+  regressions and freestanding object audit pass; M3e all five CI jobs green.
+  A passing report does not prove witness independence or actual game effects.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -164,7 +171,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -180,7 +187,7 @@ tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
 M2h.2 full static link CI is green. M3a provider contract and host/PPC/candidate CI
-passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 CI green; M3e provider v3 lifecycle
+passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 CI green; M3e provider v3 lifecycle CI green; M3f independent readback conformance
 regressions and local object audit passed. Continue evidence review of a
 permission-compatible concrete provider.
 Continue independent test preparation; no native execution or integration claimed. Continue the
