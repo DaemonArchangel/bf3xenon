@@ -77,12 +77,18 @@ title-specific integration claims.
 - M3a: [public interface evidence and independent MatchProvider adapter](../analysis/M3a-interface-evidence.md),
   bounded capability/roster/tick validation and mock command delivery; host
   and cross CI green, pinned Xenon adapter compile audit passed. No concrete game provider.
-- M3b (prepared): metadata-only capture/compare utility and read-only owner disc
-  path/size listing pending; investigate the documented public community
+- M3b (passed): metadata-only capture/compare utility and read-only owner disc
+  path/size listings received; investigate the documented public community
   leads in M3a (console revival and PC bots), without assuming offline or API
   support; permission-compatible interface
   evidence; require a concrete local-session/authority provider before
   claiming game integration.
+- M3c (local validation passed): [archive evidence and provenance](../analysis/M3c-archive-evidence.md).
+  Owner ZIPs compared without extraction; campaign metadata ZIP includes
+  multiplayer extras. Shared bundles match and the two different files vary
+  only in 20 leading bytes each; their meaning is unknown. No runtime provider
+  or mode selection established. ZIP audit and inventory coverage tests use
+  synthetic files only.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

@@ -114,6 +114,15 @@
   reuse proprietary binaries/assets. Seek documented permission-compatible
   extension interface; no actual provider established and no contact sent.
 
+- M3c: [owner archive provenance and shared-component comparison](analysis/M3c-archive-evidence.md).
+  Four ZIPs read and compared without extraction; CRC and SHA-256 checks
+  complete. Campaign TOC ZIP has 16 extra multiplayer paths, while its 29
+  expected paths and all 32 multiplayer TOCs match listed sizes. Two shared
+  bundles match hashes; layout/init container changes are confined to 20
+  leading bytes each, of unknown meaning. No evidence of a callable local
+  match provider. New bounded ZIP audit and synthetic regressions, local
+  core/JSONL/bench pass. No retail data added to CI or the repository.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -139,7 +148,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -155,8 +164,8 @@ tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
 M2h.2 full static link CI is green. M3a provider contract and host/PPC/candidate CI
-passed. M3b review owner metadata listing
-when available and evidence of a permission-compatible concrete provider.
+passed. M3b/M3c owner listings and archives reviewed; continue the evidence
+review of a permission-compatible concrete provider.
 Continue independent test preparation; no native execution or integration claimed. Continue the
 documented-interface feasibility review concurrently where host-side evidence
 allows it. Defer physical

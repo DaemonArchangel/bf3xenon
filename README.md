@@ -43,6 +43,8 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2h integrated original workload/compiler gate](analysis/M2h-workload-probe.md)
 - [M3a interface evidence and provider adapter](analysis/M3a-interface-evidence.md)
 - [Metadata-only extracted disc inventory utility](src/disc_inventory.py)
+- [M3c archive evidence and provenance check](analysis/M3c-archive-evidence.md)
+- [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

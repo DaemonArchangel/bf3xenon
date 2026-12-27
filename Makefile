@@ -146,6 +146,7 @@ test: $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-wo
 test-json: $(BUILD)/xex-inspect
 	python3 tests/test_jsonl.py
 	python3 tests/test_disc_inventory.py
+	python3 tests/test_archive_inventory.py
 
 clean:
 	rm -rf $(BUILD)
