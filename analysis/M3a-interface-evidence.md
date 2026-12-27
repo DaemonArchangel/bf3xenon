@@ -133,3 +133,35 @@ tests passed, including symlink refusal and Unicode path round trip.
 Actual disc listings have not yet been received, so there are no new findings
 on modules or offline provider feasibility. Do not commit private full
 inventory or any game inputs in the public repository.
+
+## M3b follow-up leads (public descriptions, not verified providers)
+
+Two more relevant public leads surfaced during the broader search:
+- [Xbox 360 community multiplayer project announcement, 15 November 2026](https://www.reddit.com/r/360hacks/comments/1xx3fhl/battlefield_3_online_update/)
+  and [beta announcement, 22 November 2026](https://www.reddit.com/r/360hacks/comments/1y30my2/battlefield_3_online_beta/).
+  The author reports a dedicated server and a console plugin. This is a
+  self-reported online project, not independent validation of a working
+  offline provider, public source, supported extension API or distribution
+  permissions. Do not obtain, install or run an unverified plugin. A valuable
+  next step would be asking the maintainers for documentation of their
+  permitted extension interface, local-only authority, agent lifecycle,
+  and whether they support adding independent bots without external service
+  dependencies. No message has been sent and no compatibility is assumed.
+- [Battl3Bots public project README](https://github.com/SanDiegoLAN/BF3_BotMod)
+  describes bots for a dedicated BF3 server on PC, including LAN/offline use.
+  The documented server executable and DLL are distinct from the Xbox 360
+  client. This is an encouraging adjacent architecture reference, not a
+  code or asset source or evidence of console compatibility. No software,
+  proprietary server binary, navigation data or protected assets were fetched.
+
+These leads change the order of investigation: prioritize documented,
+permission-compatible cooperation with the console community project and
+the owner disc listing in parallel. An online revival alone does not meet
+our one-console offline goal, and no platform authentication bypass or
+replacement proprietary service is proposed. The existing original adapter
+is intentionally kept independent until the actual provider is established.
+
+M3b utility/core [52029571095](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029571095)
+all four jobs passed, and pinned Xenon workload/adapter
+[52029571105](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029571105)
+passed. Actual owner listings remain pending.

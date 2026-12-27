@@ -78,7 +78,9 @@ title-specific integration claims.
   bounded capability/roster/tick validation and mock command delivery; host
   and cross CI green, pinned Xenon adapter compile audit passed. No concrete game provider.
 - M3b (prepared): metadata-only capture/compare utility and read-only owner disc
-  path/size listing pending; permission-compatible interface
+  path/size listing pending; investigate the documented public community
+  leads in M3a (console revival and PC bots), without assuming offline or API
+  support; permission-compatible interface
   evidence; require a concrete local-session/authority provider before
   claiming game integration.
 - Determine what is actually known versus unverified about title interfaces,

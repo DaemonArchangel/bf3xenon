@@ -106,7 +106,13 @@
   strict input validation and synthetic tests. Owner asked for private
   JSONL listings when available; no need for ISO contents or hardware.
   `src/disc_inventory.py capture DIRECTORY` and `compare FIRST SECOND`;
-  see M3a report for limitations.
+  see M3a report for limitations. Core [52029571095](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029571095)
+  and pinned Xenon [52029571105](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029571105)
+  green. Additional public leads documented: November 2026 Xbox 360
+  community online revival announcement (unverified offline/API support)
+  and PC Battl3Bots project README. Do not download unverified plugins or
+  reuse proprietary binaries/assets. Seek documented permission-compatible
+  extension interface; no actual provider established and no contact sent.
 
 ## Reproduction
 ```sh
