@@ -117,6 +117,13 @@ title-specific integration claims.
   Prioritize shareable console interface documentation and the offline
   lifecycle/control/readback gates, and independent original navigation work
   where useful on hosts.
+- M3i (host validated): [independent bounded route planner](../analysis/M3i-route-field.md).
+  Shared reverse distance field, incremental work budget, deterministic
+  shortest paths, fail-closed graph/goal invalidation, and independent
+  all-pairs oracle; 6,108 fields and 142,788 verified start/goal queries.
+  No source map, geometry, route survey, title provider or movement API.
+  Continue original navigation-to-control contract and shared destination
+  field management as useful, while prioritizing real provider evidence.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

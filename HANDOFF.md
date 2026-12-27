@@ -1,6 +1,6 @@
 # BF3Xenon handoff — 2026-12-27
 
-## Current checkpoint: M3h (community leads; host-only preparation)
+## Current checkpoint: M3i (independent route planning; host-only preparation)
 - Owner clarified: exhaust all feasible host-side work before the first
   unavoidable physical Xbox 360 test. The owner is away from the console;
   do not await permission to continue host-side work. Report the precise
@@ -162,6 +162,15 @@
   offline admission remain unknown. No mod code/assets/binaries imported.
   README credits the BF3 Resurrection community and SanDiegoLAN.
 
+- M3i: [original bounded route planner](analysis/M3i-route-field.md).
+  M3h four core CI jobs all green. Added a 128-node/512-edge shared reverse
+  distance field with bounded per-step work and constant-time next-hop
+  lookup. Independent Floyd–Warshall oracle: 6,108 completed fields,
+  142,788 matched routes, 387,316 checked hops; golden de7167f8fd733355.
+  Host field size 4,236 bytes. Local core/JSONL/bench and expanded adapter
+  object audit pass; provider v3 unchanged. Pinned Xenon candidate added
+  planner to compile audit. No map, movement or game integration.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -187,7 +196,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; docs/PHYSICAL_TEST_GATES.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; docs/PHYSICAL_TEST_GATES.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -205,7 +214,9 @@ tested workloads. No actual console packaging or proprietary SDK.
 M2h.2 full static link CI is green. M3a provider contract and host/PPC/candidate CI
 passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 CI green; M3e provider v3 lifecycle CI green; M3f independent readback conformance CI green; M3g outer export evidence
 and local tests passed; M3g core and candidate CI green. M3h records community
-leads and the PC bot reference. Prioritize verified console-specific offline
+leads and the PC bot reference; all four core CI jobs passed. M3i original
+route field local validations green; actual motion and geometry still unknown.
+Prioritize verified console-specific offline
 session interfaces, agent lifecycle, observations, command delivery and
 independent effect readback; do not assume the PC build or report provides
 these. Continue evidence review of a permission-compatible concrete provider.

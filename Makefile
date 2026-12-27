@@ -57,6 +57,12 @@ $(BUILD)/test-match-adapter: tests/test_match_adapter.cpp $(ADAPTER_SRCS) $(ADAP
 $(BUILD)/test-provider-conformance: tests/test_provider_conformance.cpp $(CONFORMANCE_SRCS) $(CONFORMANCE_HEADERS) $(ADAPTER_SRCS) $(ADAPTER_HEADERS) $(BOT_SRCS) $(BOT_HEADERS) $(PORTABLE_SRCS) $(PORTABLE_HEADERS) $(PIPELINE_SRCS) $(PIPELINE_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_provider_conformance.cpp $(CONFORMANCE_SRCS) $(ADAPTER_SRCS) $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(LDFLAGS) -o $@
 
+NAV_SRCS := src/route_field.cpp
+NAV_HEADERS := include/bf3xenon/route_field.hpp
+
+$(BUILD)/test-route-field: tests/test_route_field.cpp $(NAV_SRCS) $(NAV_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_route_field.cpp $(NAV_SRCS) $(LDFLAGS) -o $@
+
 DIAGNOSTIC_SRCS := src/diagnostic.cpp
 DIAGNOSTIC_HEADERS := include/bf3xenon/diagnostic.hpp
 
@@ -113,7 +119,11 @@ $(BUILD)/workload/provider_conformance.o: $(CONFORMANCE_SRCS) $(CONFORMANCE_HEAD
 	mkdir -p $(BUILD)/workload
 	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -fstack-usage -c $(CONFORMANCE_SRCS) -o $@
 
-$(BUILD)/adapter-core.o: $(BUILD)/workload-core.o $(BUILD)/workload/match_adapter.o $(BUILD)/workload/provider_conformance.o
+$(BUILD)/workload/route_field.o: $(NAV_SRCS) $(NAV_HEADERS) | $(BUILD)
+	mkdir -p $(BUILD)/workload
+	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -fstack-usage -c $(NAV_SRCS) -o $@
+
+$(BUILD)/adapter-core.o: $(BUILD)/workload-core.o $(BUILD)/workload/match_adapter.o $(BUILD)/workload/provider_conformance.o $(BUILD)/workload/route_field.o
 	$(CXX) $(ARCHFLAGS) -nostdlib -nostartfiles -nodefaultlibs -no-pie -Wl,-r -Wl,--build-id=none $^ -o $@
 
 adapter-object: $(BUILD)/adapter-core.o
@@ -136,9 +146,9 @@ $(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+portable-probes: $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
 
-test: $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+test: $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
@@ -150,6 +160,7 @@ test: $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/te
 	./$(BUILD)/test-workload-memory
 	./$(BUILD)/test-match-adapter
 	./$(BUILD)/test-provider-conformance
+	./$(BUILD)/test-route-field
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 
