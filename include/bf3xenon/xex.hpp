@@ -13,12 +13,21 @@ struct ExecutionInfo {
     std::uint32_t savegame_id;
 };
 
+// Container declarations only: not a decoded symbol table or callable API.
+enum class NamedExportDirectory { absent, empty, declared, incomplete };
+struct ExportMetadata {
+    bool title_export_flag=false;
+    std::optional<bool> security_table_declared; // unknown if descriptor too short
+    NamedExportDirectory named_directory=NamedExportDirectory::absent;
+};
+
 struct Metadata {
     std::uint32_t flags = 0, payload_offset = 0, security_offset = 0;
     std::uint32_t optional_count = 0, image_size = 0;
     std::optional<std::uint32_t> image_base, entry_point, timestamp;
     std::optional<std::uint16_t> encryption, compression;
     std::optional<ExecutionInfo> execution;
+    ExportMetadata exports;
     std::string pe_name;
     std::vector<std::string> imports, static_libraries;
 };

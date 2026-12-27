@@ -40,6 +40,17 @@ std::string json_names(const std::vector<std::string>& names) {
 template<class T> std::string json_opt(std::optional<T> n) {
     return n ? std::to_string(*n) : "null";
 }
+const char* named_export_directory(xenon::NamedExportDirectory v) {
+    switch(v) {
+    case xenon::NamedExportDirectory::absent:return "absent";
+    case xenon::NamedExportDirectory::empty:return "empty";
+    case xenon::NamedExportDirectory::declared:return "declared";
+    case xenon::NamedExportDirectory::incomplete:return "incomplete";
+    }
+    return "unknown";
+}
+const char* bool_text(bool v) {return v?"true":"false";}
+const char* optional_bool(std::optional<bool> v) {return v?bool_text(*v):"null";}
 struct Group {
     std::string path;
     std::size_t file_size, offset;
@@ -64,6 +75,9 @@ void json_record(const std::string& path, const xenon::Bytes& b,
               << ",\"pe_name\":" << json_string(m.pe_name)
               << ",\"imports\":" << json_names(m.imports)
               << ",\"static_libraries\":" << json_names(m.static_libraries)
+              << ",\"exports\":{\"title_flag\":" << bool_text(m.exports.title_export_flag)
+              << ",\"security_table_declared\":" << optional_bool(m.exports.security_table_declared)
+              << ",\"named_directory\":" << json_string(named_export_directory(m.exports.named_directory)) << '}'
               << ",\"execution\":";
     if(m.execution) {
         const auto& e=*m.execution;
@@ -95,7 +109,10 @@ void human_record(const std::string& path,const xenon::Bytes& b,
                   << " disc=" << unsigned(e.disc_number) << "/" << unsigned(e.disc_count) << "\n";
     }
     std::cout << "  import_names=" << join(m.imports) << "\n"
-              << "  static_libraries=" << join(m.static_libraries) << "\n";
+              << "  static_libraries=" << join(m.static_libraries) << "\n"
+              << "  export_title_flag=" << bool_text(m.exports.title_export_flag)
+              << " export_security_table_declared=" << optional_bool(m.exports.security_table_declared)
+              << " named_export_directory=" << named_export_directory(m.exports.named_directory) << "\n";
 }
 }
 int main(int argc, char** argv) {

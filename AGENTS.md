@@ -41,10 +41,14 @@ Preserve the supplied binaries unchanged outside the repository.
   hardware. Defer actual console execution, not host-side preparation.
   Identify the first genuinely hardware-dependent blocker only after exhausting
   useful host-side alternatives; explain what cannot be verified, why the
-  host/emulator cannot settle it, and the minimal physical test and expected
+  host-side checks cannot settle it, and the minimal physical test and expected
   evidence needed. Report that boundary explicitly to Víctor. Continue any
   remaining independent host-side work rather than artificially blocking it.
-  Linux PowerPC emulation is an ISA/ABI proxy, not native Xenon timing evidence.
+  Owner decision: physical Xbox 360 is the sole runtime validation platform.
+  Do not use Xenia, retail-game emulation or emulator-specific workarounds.
+  Keep Linux PPC32/PPC64 QEMU only as an original-code ISA/ABI proxy, not
+  console runtime or timing evidence. Do not execute on hardware until the
+  owner gives the green light; batch staged tests and preserve diagnostics.
   CI uses Linux GCC, Linux Clang with sanitizers, and Linux PPC32/PPC64 QEMU.
 - Keep the pipeline single-producer/single-consumer, scheduler state consumer-owned,
   and reset stopped-world only. Preserve bounded buffers and canonical golden

@@ -63,9 +63,12 @@ All milestones distinguish independent prototypes from validated title support.
   probes, static endianness/alignment/ABI checks, synthetic load profiling,
   and test documentation remain in scope wherever feasible without a console.
 - Hardware boundary: name the unresolved console-specific question, explain
-  why host/emulator/static checks cannot resolve it, and define the smallest
+  why host/static checks cannot resolve it, and define the smallest
   physical test and expected result. Report when remaining work truly needs
   that evidence; do not wait for a permission gate to continue host work.
+- Owner decision: no Xenia or game emulation; real Xbox 360 is the sole runtime
+  platform. See [bulk physical test gates](PHYSICAL_TEST_GATES.md). Linux PPC
+  QEMU remains only an ISA/ABI proxy for original code.
 - Physical phase: use original synthetic workloads to measure CPU/memory
   budgets on a suitable development console. Actual console execution can
   occur when the owner has physical access.
@@ -101,6 +104,11 @@ title-specific integration claims.
   validates session admission, exact acknowledged event readback and cleanup
   using a separate witness, without changing the provider v3 contract.
   Actual provider/witness independence, local authority and effects unverified.
+- M3g (local validation passed): [outer export-declaration evidence](../analysis/M3g-export-evidence.md).
+  Nonzero security export-table field in three module families across both
+  discs, none declares the optional named-export directory. No decoded
+  exports or verified callable API. Seek permission-compatible interface
+  documentation before any actual integration; hardware alone is not an interface.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

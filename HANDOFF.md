@@ -146,6 +146,14 @@
   regressions and freestanding object audit pass; M3e all five CI jobs green.
   A passing report does not prove witness independence or actual game effects.
 
+- M3g: [read-only export declaration inventory](analysis/M3g-export-evidence.md).
+  M3f all five CI jobs green. Eight XEXs parse, four stored payload groups;
+  three module families declare nonzero security export-table metadata, no
+  named directory declared. No decoded symbol/callable API evidence. Local
+  tests pass, including 4,644 additional synthetic header mutations. Owner
+  decides no Xenia; [physical test gates](docs/PHYSICAL_TEST_GATES.md) are
+  conditional on real interface evidence and owner green light.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -171,7 +179,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; docs/PHYSICAL_TEST_GATES.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -187,8 +195,8 @@ tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
 M2h.2 full static link CI is green. M3a provider contract and host/PPC/candidate CI
-passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 CI green; M3e provider v3 lifecycle CI green; M3f independent readback conformance
-regressions and local object audit passed. Continue evidence review of a
+passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 CI green; M3e provider v3 lifecycle CI green; M3f independent readback conformance CI green; M3g outer export evidence
+and local tests passed. Continue evidence review of a
 permission-compatible concrete provider.
 Continue independent test preparation; no native execution or integration claimed. Continue the
 documented-interface feasibility review concurrently where host-side evidence

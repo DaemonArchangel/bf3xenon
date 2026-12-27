@@ -32,6 +32,22 @@ def main():
         assert rows[0]["payload_bytes"] == len(payload)
         assert rows[0]["execution"]["media_id"] == 1 and rows[1]["execution"]["media_id"] == 2
         assert rows[0]["entry_point"] is None and rows[0]["imports"] == []
+        assert rows[0]["exports"] == {"title_flag": False, "security_table_declared": None,
+                                       "named_directory": "absent"}
+        # Full synthetic descriptor with declared ordinal-table field and
+        # named directory; confirm booleans, no address values are exposed.
+        e = bytearray(512)
+        struct.pack_into(">6I",e,0,0x58455832,2,len(e),0,80,1)
+        struct.pack_into(">2I",e,24,0x00e10402,448)
+        struct.pack_into(">2I",e,80,0x164,4096)
+        struct.pack_into(">I",e,80+0x160,42)
+        struct.pack_into(">2I",e,448,99,20)
+        export = root / "exports.xex"
+        export.write_bytes(e+b"x")
+        exp_run = subprocess.run(["./build/xex-inspect","--jsonl",str(export)],capture_output=True,text=True)
+        assert exp_run.returncode == 0
+        assert json.loads(exp_run.stdout.splitlines()[0])["exports"] == {
+            "title_flag": True, "security_table_declared": True, "named_directory": "declared"}
         assert rows[-1] == {"type":"summary","succeeded":3,"failed":1,"unique_payload_groups":2}
         clean = subprocess.run(["./build/xex-inspect","--jsonl",str(a),str(b)],
                                capture_output=True, text=True)

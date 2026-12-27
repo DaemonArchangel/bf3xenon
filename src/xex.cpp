@@ -80,6 +80,12 @@ Metadata inspect(const Bytes& bytes) {
     require(sec_size >= 8, "invalid security header size");
     r.range(m.security_offset, sec_size);
     m.image_size = r.u32(std::size_t(m.security_offset)+4);
+    // Public XEX2 container description: export-table declaration in security
+    // info, and module flag bit 1. Report presence only, never its address.
+    constexpr std::size_t table_field=0x160;
+    m.exports.title_export_flag=(m.flags&2u)!=0;
+    if(sec_size>=table_field+4)
+        m.exports.security_table_declared=r.u32(std::size_t(m.security_offset)+table_field)!=0;
 
     std::map<std::uint32_t, std::uint32_t> fields;
     for (std::size_t i = 0; i < m.optional_count; ++i) {
@@ -96,6 +102,17 @@ Metadata inspect(const Bytes& bytes) {
     }
     auto has = [&](std::uint32_t key) { return fields.count(key) != 0; };
     auto val = [&](std::uint32_t key) -> std::size_t { return fields.at(key); };
+    // Optional PE named-export directory contains a location/size pair.
+    // No lookup of the image, symbols, or associated table contents.
+    if(has(0x00e10402)) {
+        const auto p=val(0x00e10402);
+        const auto security_end=std::size_t(m.security_offset)+sec_size;
+        require(p+8<=m.security_offset || p>=security_end,
+                "named export header overlaps security descriptor");
+        const bool location=r.u32(p)!=0, length=r.u32(p+4)!=0;
+        m.exports.named_directory=location && length ? NamedExportDirectory::declared :
+            location || length ? NamedExportDirectory::incomplete : NamedExportDirectory::empty;
+    }
     if (has(0x10100)) m.entry_point = fields.at(0x10100);
     if (has(0x10201)) m.image_base = fields.at(0x10201);
     if (has(0x18002)) m.timestamp = r.u32(val(0x18002)+4);
