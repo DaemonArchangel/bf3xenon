@@ -34,14 +34,18 @@ bool normalize(ObservationBatch& batch,const Roster& roster,const RosterOrder& o
     std::array<bool,bot::max_agents> seen{};
     for(std::size_t i=0;i<roster.count;++i) {
         const auto slot=find_slot(roster,order,batch.ids[i]);
-        if(slot==roster.count || seen[slot] || batch.values[i].health_pct>100)return false;
+        const auto generation=batch.generations[i];
+        if(slot==roster.count || seen[slot] || generation==actor_generation_missing ||
+           (generation!=actor_unavailable && batch.values[i].health_pct>100))return false;
         seen[slot]=true;slots[i]=static_cast<std::uint8_t>(slot);
     }
     for(std::size_t i=0;i<roster.count;++i) while(slots[i]!=i) {
         const auto j=slots[i];
         const auto id=batch.ids[i];const auto value=batch.values[i];
+        const auto generation=batch.generations[i];
         batch.ids[i]=batch.ids[j];batch.values[i]=batch.values[j];
-        batch.ids[j]=id;batch.values[j]=value;
+        batch.generations[i]=batch.generations[j];
+        batch.ids[j]=id;batch.values[j]=value;batch.generations[j]=generation;
         slots[i]=slots[j];slots[j]=j;
     }
     return true;
@@ -63,6 +67,8 @@ MatchStatus MatchAdapter::start(const MatchProvider& provider,MatchRequest reque
     provider_=provider;delivered_ticks_=0;budget_=request.budget;
     if(!index_roster(roster_,request.agents,roster_order_)) return fault(MatchStatus::bad_roster);
     if(!pipeline_.reset(request.agents,request.config)) return fault(MatchStatus::pipeline_failed);
+    last_generation_.fill(actor_unavailable);
+    was_available_.fill(false);
     state_=MatchState::active;
     return MatchStatus::ok;
 }
@@ -76,6 +82,7 @@ MatchStatus MatchAdapter::advance() noexcept {
     for(std::size_t i=0;i<bot::max_agents;++i) {
         observations_.ids[i]=0;observations_.values[i]=bot::Observation{};
         observations_.values[i].health_pct=255;
+        observations_.generations[i]=actor_generation_missing;
     }
     if(!provider_.observe(provider_.context,tick,observations_))
         return fault(MatchStatus::observation_failed);
@@ -83,26 +90,48 @@ MatchStatus MatchAdapter::advance() noexcept {
        observations_.count!=roster_.count) return fault(MatchStatus::bad_observation);
     if(!normalize(observations_,roster_,roster_order_))
         return fault(MatchStatus::bad_observation);
+    // Validate the entire lifecycle transition before mutating scheduler or
+    // committed generation history. An unavailable slot remains a scheduler
+    // slot, consuming its ordinary turn and contributing a canonical hold.
+    for(std::size_t i=0;i<roster_.count;++i) {
+        const auto generation=observations_.generations[i];
+        if(generation==actor_unavailable) {
+            observations_.values[i]=bot::Observation{};
+            observations_.values[i].health_pct=0;
+        } else if(generation<last_generation_[i] ||
+                  (!was_available_[i] && generation==last_generation_[i])) {
+            return fault(MatchStatus::bad_lifecycle);
+        }
+    }
     if(pipeline_.try_submit(tick,observations_.values.data(),roster_.count,budget_)!=SubmitStatus::queued)
         return fault(MatchStatus::pipeline_failed);
     const auto applied=pipeline_.try_apply();
     if(applied.status!=ApplyStatus::applied || applied.decisions!=budget_)
         return fault(MatchStatus::pipeline_failed);
-    commands_=CommandBatch{};
-    commands_.session=roster_.session;commands_.tick=tick;commands_.count=applied.decisions;
-    // Emit precisely the agents scheduled on this tick, in scheduler order.
+    commands_.session=roster_.session;commands_.tick=tick;commands_.count=0;
+    for(auto& command:commands_.commands)command=Command{};
+    // Emit only available agents scheduled on this tick, in scheduler order.
+    // The scheduler budget counts slot decisions, not external commands.
     auto index=first;
     for(std::size_t i=0;i<applied.decisions;++i) {
         const auto* agent=pipeline_.scheduler().state(index);
         if(!agent || !agent->has_decision || agent->last_tick!=tick+1)
             return fault(MatchStatus::pipeline_failed);
-        commands_.commands[i]={roster_.ids[index],agent->intent};
+        const auto generation=observations_.generations[index];
+        if(generation!=actor_unavailable)
+            commands_.commands[commands_.count++]={roster_.ids[index],generation,agent->intent};
         if(++index==roster_.count) index=0;
     }
     DeliveryReceipt receipt{};
     if(!provider_.deliver(provider_.context,commands_,receipt))return fault(MatchStatus::delivery_failed);
     if(receipt.session!=commands_.session || receipt.tick!=tick || receipt.accepted!=commands_.count)
         return fault(MatchStatus::bad_receipt);
+    // Commit lifecycle history only for acknowledged ticks.
+    for(std::size_t i=0;i<roster_.count;++i) {
+        const auto generation=observations_.generations[i];
+        was_available_[i]=generation!=actor_unavailable;
+        if(was_available_[i])last_generation_[i]=generation;
+    }
     ++delivered_ticks_;
     return MatchStatus::ok;
 }

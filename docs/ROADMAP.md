@@ -93,6 +93,10 @@ title-specific integration claims.
   removes roster enumeration order assumptions and validates complete, matched
   delivery receipts. Uncertain acceptance faults without retries. Independent
   tests pass; real authoritative provider still unverified.
+- M3e (local validation passed): [actor lifecycle and generation-addressed delivery](../analysis/M3e-actor-lifecycle.md).
+  Generic provider v3 validates instance identity, suppresses unavailable
+  slots, requires empty tick receipts and rejects stale generations. Provider
+  must check instance identity at application; real authority remains unverified.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

@@ -131,6 +131,14 @@
   API version 1 is now rejected. M3c all five CI jobs passed. No actual
   game provider, title ABI or in-game acceptance evidence established.
 
+- M3e: [actor lifecycle and generation-addressed commands](analysis/M3e-actor-lifecycle.md).
+  Provider contract v3 rejects missing, stale or reused generations; preserves
+  fixed-slot budget and sends only command-addressable instances. Empty
+  batches require receipts. Added 28 synthetic lifecycle sessions, 7,168
+  ticks, 69,234 checked commands and 32,142 unavailable-slot suppressions;
+  all earlier goldens preserved. Local core/JSONL/bench and object audit
+  passed. M3d all five CI jobs passed. Actual provider still unverified.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -156,7 +164,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -172,8 +180,8 @@ tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
 M2h.2 full static link CI is green. M3a provider contract and host/PPC/candidate CI
-passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 local
-regressions and object audit passed. Continue evidence review of a
+passed. M3b/M3c owner listings and archives reviewed; M3d provider v2 CI green; M3e provider v3 lifecycle
+regressions and local object audit passed. Continue evidence review of a
 permission-compatible concrete provider.
 Continue independent test preparation; no native execution or integration claimed. Continue the
 documented-interface feasibility review concurrently where host-side evidence
