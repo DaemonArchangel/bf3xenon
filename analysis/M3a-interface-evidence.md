@@ -83,7 +83,14 @@ relocatable audit passes with only a known ordinary byte-memory helper.
 Host and Linux PPC CI run the mock tests. Pinned Xenon candidate compiles
 and partially links the adapter object with the existing workload, independently
 audits exports, dependencies and stack frames; it does not run the adapter or
-contain an actual provider. CI results pending.
+contain an actual provider. [Core CI 52029348954](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029348954)
+all four jobs passed, PPC32/PPC64 each reproduced 28 sessions and the exact
+101,376 commands. Adapter size 10,544/10,576 bytes respectively in Linux
+PPC ABI. [Pinned Xenon CI 52029349027](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029349027)
+passed; GCC 16.2.0 combined adapter/workload object has 8,248 executable,
+24 read-only and zero writable static bytes, largest individual stack frame
+1,632 bytes (adapter advance), and only the known memcpy/memset helpers.
+These are compiler/static or Linux proxy results, not native execution.
 
 ## Reproduce
 
@@ -101,3 +108,28 @@ before implementing any title-specific adapter. If none can be established,
 report that evidence limitation explicitly, rather than claiming that a
 green synthetic provider or the presence of campaign AI resolves multiplayer.
 No physical console test is requested at this checkpoint.
+
+## M3b preparation — metadata-only disc inventory
+
+`src/disc_inventory.py capture` walks an already-extracted local directory
+and reads path/stat metadata only. It does not open the listed files, extract
+ISO images, follow symlinks, include absolute paths or copy contents. It emits
+JSONL of relative path and byte size. Capture requires access to each
+owner-held directory; no title material is used in CI.
+
+```sh
+python3 src/disc_inventory.py capture "/path/to/extracted-campaign" > campaign-inventory.jsonl
+python3 src/disc_inventory.py capture "/path/to/extracted-multiplayer" > multiplayer-inventory.jsonl
+python3 src/disc_inventory.py compare campaign-inventory.jsonl multiplayer-inventory.jsonl
+```
+
+The two JSONL files may be provided privately by the owner. Comparison reports
+counts of exact shared and unique paths, same/different sizes, case-fold
+collisions, and candidate module/reference filenames; equal paths/sizes do
+not imply equal bytes or prove functionality. The utility strictly rejects
+malformed record shape, duplicate keys/paths, traversal/control characters,
+non-integer/negative/oversized lengths and oversized input. Local synthetic
+tests passed, including symlink refusal and Unicode path round trip.
+Actual disc listings have not yet been received, so there are no new findings
+on modules or offline provider feasibility. Do not commit private full
+inventory or any game inputs in the public repository.

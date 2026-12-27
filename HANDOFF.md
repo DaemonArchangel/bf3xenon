@@ -97,8 +97,16 @@
   validates roster/session/tick and delivers only scheduled intents. Local
   28 mock sessions, 7,168 ticks, 101,376 commands; failure/cleanup tests green.
   Combined host object audit passes. Host/PPC tests and pinned candidate
-  compilation added; CI pending. No actual title provider has been established.
-  Owner asked for metadata-only disc path/size list when available.
+  compilation passed. Core [52029348954](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029348954)
+  and candidate [52029349027](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52029349027)
+  green. Xenon combined object 8,248 executable / 24 read-only / 0 writable
+  bytes, largest individual frame 1,632 bytes; two known memory helpers.
+  No actual title provider established.
+- M3b preparation: metadata-only path/size capture and compare utility with
+  strict input validation and synthetic tests. Owner asked for private
+  JSONL listings when available; no need for ISO contents or hardware.
+  `src/disc_inventory.py capture DIRECTORY` and `compare FIRST SECOND`;
+  see M3a report for limitations.
 
 ## Reproduction
 ```sh
@@ -140,8 +148,8 @@ sizes and timings are not native Xenon evidence. Sanitizer runs only cover
 tested workloads. No actual console packaging or proprietary SDK.
 
 ## Next
-M2h.2 full static link CI is green. M3a provider contract and local tests
-passed; verify host/PPC and candidate CI. M3b review owner metadata listing
+M2h.2 full static link CI is green. M3a provider contract and host/PPC/candidate CI
+passed. M3b review owner metadata listing
 when available and evidence of a permission-compatible concrete provider.
 Continue independent test preparation; no native execution or integration claimed. Continue the
 documented-interface feasibility review concurrently where host-side evidence

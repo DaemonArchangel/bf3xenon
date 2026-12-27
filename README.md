@@ -14,7 +14,7 @@ input is needed for the self-contained tests.
 
 ```sh
 make -j2 test
-make test-json    # optional; Python 3
+make test-json    # optional; Python 3, metadata-only inventory tests
 make bench        # original synthetic scheduler workload
 make pipeline-bench # host-only pipeline stage and queue diagnostics
 make arch-object    # independent freestanding relocatable object
@@ -42,6 +42,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2g structured diagnostic traces](analysis/M2g-diagnostics.md)
 - [M2h integrated original workload/compiler gate](analysis/M2h-workload-probe.md)
 - [M3a interface evidence and provider adapter](analysis/M3a-interface-evidence.md)
+- [Metadata-only extracted disc inventory utility](src/disc_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
 - [Agent instructions](AGENTS.md)
 - [Current handoff](HANDOFF.md)

@@ -76,8 +76,9 @@ This review can run in parallel with remaining M2 preparation. No unsupported
 title-specific integration claims.
 - M3a: [public interface evidence and independent MatchProvider adapter](../analysis/M3a-interface-evidence.md),
   bounded capability/roster/tick validation and mock command delivery; host
-  tests green, target compile and cross CI pending. No concrete game provider.
-- M3b: read-only owner disc path/size listing and permission-compatible interface
+  and cross CI green, pinned Xenon adapter compile audit passed. No concrete game provider.
+- M3b (prepared): metadata-only capture/compare utility and read-only owner disc
+  path/size listing pending; permission-compatible interface
   evidence; require a concrete local-session/authority provider before
   claiming game integration.
 - Determine what is actually known versus unverified about title interfaces,
