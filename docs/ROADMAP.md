@@ -109,6 +109,14 @@ title-specific integration claims.
   discs, none declares the optional named-export directory. No decoded
   exports or verified callable API. Seek permission-compatible interface
   documentation before any actual integration; hardware alone is not an interface.
+- M3h: [community leads and PC bot-system reference](../analysis/M3h-community-evidence.md).
+  Owner-relayed console-hosting/artificial-player report is promising but not
+  independently verified; full offline admission remains unknown. Battl3Bots
+  documents PC dedicated-server behavior, uses 32-bit Windows DLLs, and has
+  no identified explicit reuse license. No imports or porting assumptions.
+  Prioritize shareable console interface documentation and the offline
+  lifecycle/control/readback gates, and independent original navigation work
+  where useful on hosts.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

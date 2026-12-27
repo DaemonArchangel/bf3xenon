@@ -48,6 +48,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M3e actor lifecycle and generation-addressed commands](analysis/M3e-actor-lifecycle.md)
 - [M3f provider conformance and independent readback](analysis/M3f-provider-conformance.md)
 - [M3g read-only export declarations and integration evidence](analysis/M3g-export-evidence.md)
+- [M3h community leads and provider evidence](analysis/M3h-community-evidence.md)
 - [Bulk physical test gates (no Xenia)](docs/PHYSICAL_TEST_GATES.md)
 - [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
@@ -64,3 +65,10 @@ and PPC64 Linux and runs them under QEMU. It does not produce an Xbox 360
 executable. No Xenia or retail-game emulation is used; real hardware is the
 sole runtime validation target. No physical console testing is requested while
 the owner is away or before the owner authorizes it.
+
+## Acknowledgments
+
+Thanks to the BF3 Resurrection community for multiplayer research guidance
+and [SanDiegoLAN / Battl3Bots](https://github.com/SanDiegoLAN/BF3_BotMod)
+for the publicly documented bot-system reference. These are independent
+community projects, not BF3Xenon dependencies or endorsements.
