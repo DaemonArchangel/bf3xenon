@@ -124,6 +124,14 @@ title-specific integration claims.
   No source map, geometry, route survey, title provider or movement API.
   Continue original navigation-to-control contract and shared destination
   field management as useful, while prioritizing real provider evidence.
+- M3j (host validated): [independent route-to-motion control](../analysis/M3j-route-follow.md).
+  Coherent graph/coordinate revisions, fixed-point directional intents,
+  actor/tick binding, explicit localization, stall detection and safe
+  terminal/replan gates. 48 synthetic sessions and 137,907 observations;
+  existing provider and wire contracts unchanged. Planar abstract motion
+  only; actual traversability, localization and control API unknown.
+  Prioritize offline provider evidence; prepare H0 and bounded shared-goal
+  management independently where useful.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

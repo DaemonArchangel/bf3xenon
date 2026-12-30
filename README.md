@@ -50,6 +50,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M3g read-only export declarations and integration evidence](analysis/M3g-export-evidence.md)
 - [M3h community leads and provider evidence](analysis/M3h-community-evidence.md)
 - [M3i original bounded route planner](analysis/M3i-route-field.md)
+- [M3j independent route-to-motion control](analysis/M3j-route-follow.md)
 - [Bulk physical test gates (no Xenia)](docs/PHYSICAL_TEST_GATES.md)
 - [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
