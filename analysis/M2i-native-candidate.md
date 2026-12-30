@@ -126,3 +126,10 @@ complete linked-dependency audit: the upstream base archive contains additional
 third-party components, and the selected compiler/runtime archives also need
 review. Inspect actual linked members and applicable notices once the candidate
 build is available. Keep returning text audits only; H0 remains open.
+
+
+M3l follow-up: the compile-only workflow now copies the already generated
+linker map to `link-map.txt` after regular-file and 16 MiB size checks,
+hashes the copied map, and includes it in the static text artifact. This
+provides actual link-member selection for the dependency review once CI
+completes. The link command, native executable and report format are unchanged.

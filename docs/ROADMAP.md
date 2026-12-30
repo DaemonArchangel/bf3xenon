@@ -142,6 +142,14 @@ title-specific integration claims.
   invalidation. 736 completed fields and 150,190 oracle-matched queries.
   No game geometry, objective selection, title actor binding or runtime
   integration. Prioritize the native probe CI/H0 and real provider evidence.
+- M3l (host validated): [time-sliced policy to fresh movement](../analysis/M3l-motion-bridge.md).
+  Complete per-tick localization, bounded policy lifetime, explicit
+  destination mapping, session/actor/goal checks, and one-shot movement
+  claims. 15 integrated synthetic MatchAdapter sessions (3,840 ticks),
+  5,450 movement claims including 698 without a new policy decision.
+  No concrete game provider, actual input conversion or effect readback.
+  Native candidate CI now retains bounded linker-map text for H0 review.
+  Prioritize actual console interface evidence and native CI.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

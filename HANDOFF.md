@@ -201,6 +201,19 @@
   GCC/Clang/PPC CI and pinned Xenon adapter audit. M3j and M2i CI still queued
   when checked; native compilation and H0 remain unverified.
 
+- M3l: [time-sliced policy to fresh movement](analysis/M3l-motion-bridge.md).
+  Original MatchAdapter commands and complete fresh navigation samples now
+  drive shared-plan followers under bounded decision lifetime, generation,
+  session and goal-ticket checks; terminal latching and one-shot claims.
+  15 integrated synthetic sessions, 3,840 ticks, 74,403 commands, 5,450
+  movement claims (698 without new decisions), 5,450 duplicate claims
+  rejected, golden 36e2a94ef6a407e2. 28,480-byte local bridge object.
+  Local core/JSONL/bench/adapter and focused ASan/UBSan pass (LSan off for
+  execution environment). CI/GCC/Clang/PPC and pinned compile audit wired.
+  Native candidate workflow now returns bounded actual linker-map text for
+  dependency review, not executables. M3k and earlier candidate CI still
+  queued; actual game provider, native compile and H0 remain unverified.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -226,7 +239,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; analysis/M3k-goal-pool.md; docs/PHYSICAL_TEST_GATES.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; analysis/M3k-goal-pool.md; analysis/M3l-motion-bridge.md; docs/PHYSICAL_TEST_GATES.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -249,7 +262,9 @@ route field all five CI jobs green. M3j original route-to-motion control
 local tests passed; actual title motion, geometry and local admission remain
 unknown. M2i host BXH1 runner, decoder and ELF audit regressions passed;
 verify native candidate CI and dependency/launcher gate H0 next.
-M3k local shared-goal management complete; remote checks pending.
+M3k local shared-goal management and M3l integrated policy-to-motion bridge
+complete; remote checks pending. Actual provider/observations/input release
+and independent readback still needed.
 No console execution before the owner green light.
 Prioritize verified console-specific offline
 session interfaces, agent lifecycle, observations, command delivery and

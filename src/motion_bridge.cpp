@@ -1,0 +1,242 @@
+#include "bf3xenon/motion_bridge.hpp"
+
+namespace xenon::nav {
+namespace {
+bool actor_equal(ActorKey a, ActorKey b) noexcept {
+    return a.slot == b.slot && a.generation == b.generation;
+}
+bool valid_config(FollowConfig config) noexcept {
+    return config.arrival_radius <= 2 * coordinate_limit &&
+           config.progress_delta && config.progress_delta <= 2 * coordinate_limit &&
+           config.stall_ticks;
+}
+bool navigates(bot::Intent intent) noexcept {
+    return intent == bot::Intent::move_to_cover || intent == bot::Intent::resupply ||
+           intent == bot::Intent::advance_objective;
+}
+GoalTicket destination(bot::Intent intent, const NavigationSample& s) noexcept {
+    switch (intent) {
+        case bot::Intent::move_to_cover: return s.cover;
+        case bot::Intent::resupply: return s.supply;
+        case bot::Intent::advance_objective: return s.objective;
+        default: return {};
+    }
+}
+bool movement_equal(const MotionIntent& a, const MotionIntent& b) noexcept {
+    return a.status == b.status && a.target == b.target &&
+           a.axis_x == b.axis_x && a.axis_y == b.axis_y &&
+           actor_equal(a.actor,b.actor) && a.revision == b.revision && a.tick == b.tick;
+}
+}
+
+void MotionBridge::revoke(Agent& a, MotionGate reason) noexcept {
+    a.authorized = false;
+    a.bound = false;
+    a.denied = reason;
+}
+void MotionBridge::reset_agent(Agent& a) noexcept {
+    revoke(a, MotionGate::undecided);
+    a.assigned = false;
+    a.terminal = false;
+    a.terminal_status = FollowStatus::idle;
+    a.ticket = {};
+    a.intent = bot::Intent::hold;
+    a.decision_tick = 0;
+}
+BridgeStatus MotionBridge::start(const portable::Roster& roster, std::size_t valid_ticks,
+                                 FollowConfig config) noexcept {
+    if (started_) return BridgeStatus::already_started;
+    if (!roster.session || !roster.count || roster.count > bot::max_agents ||
+        !valid_ticks || valid_ticks > bot::max_agents || !valid_config(config) ||
+        epoch_ >= UINT64_MAX-1) return BridgeStatus::bad_request;
+    static_assert(bot::max_agents <= UINT8_MAX);
+    for (std::size_t i = 0; i < roster.count; ++i) {
+        if (!roster.ids[i]) return BridgeStatus::bad_request;
+        std::size_t j = i;
+        while (j && roster.ids[order_[j-1]] > roster.ids[i]) {
+            order_[j] = order_[j-1];
+            --j;
+        }
+        if (j && roster.ids[order_[j-1]] == roster.ids[i]) return BridgeStatus::bad_request;
+        order_[j] = static_cast<std::uint8_t>(i);
+    }
+    roster_ = roster;
+    config_ = config;
+    valid_ticks_ = valid_ticks;
+    for (auto& a : agents_) {
+        reset_agent(a);
+        a.last_generation = 0;
+        a.available = false;
+    }
+    ++epoch_;
+    tick_ = 0;
+    published_ = faulted_ = false;
+    started_ = true;
+    return BridgeStatus::ok;
+}
+std::size_t MotionBridge::find(portable::AgentId id) const noexcept {
+    std::size_t lo = 0, hi = roster_.count;
+    while (lo < hi) {
+        const auto mid = lo+(hi-lo)/2;
+        if (roster_.ids[order_[mid]] < id) lo = mid+1;
+        else hi = mid;
+    }
+    if (lo == roster_.count || roster_.ids[order_[lo]] != id) return roster_.count;
+    return order_[lo];
+}
+BridgeStatus MotionBridge::fault(BridgeStatus why) noexcept {
+    published_ = false;
+    faulted_ = true;
+    return why;
+}
+void MotionBridge::stop() noexcept {
+    started_ = faulted_ = published_ = false;
+}
+
+BridgeStatus MotionBridge::advance(const GoalPool& pool, const portable::CommandBatch& commands,
+                                   const NavigationFrame& frame) noexcept {
+    published_ = false;
+    if (!started_ || faulted_) return BridgeStatus::not_active;
+    if (tick_ == UINT64_MAX || frame.session != roster_.session || frame.tick != tick_ ||
+        frame.count != roster_.count || commands.session != frame.session ||
+        commands.tick != frame.tick || commands.count > roster_.count)
+        return fault(BridgeStatus::bad_frame);
+    // Full validation before any agent/follower state changes. A full frame
+    // cannot smuggle a command addressed to an unavailable or recycled slot.
+    for (std::size_t i = 0; i < frame.count; ++i) {
+        const auto& s = frame.samples[i];
+        const auto& a = agents_[i];
+        if (s.id != roster_.ids[i] || s.generation == portable::actor_generation_missing ||
+            (s.generation && s.localized &&
+             (s.node >= max_nodes || s.position.x < -coordinate_limit ||
+              s.position.x > coordinate_limit || s.position.y < -coordinate_limit ||
+              s.position.y > coordinate_limit))) return fault(BridgeStatus::bad_frame);
+        if (s.generation && (s.generation < a.last_generation ||
+            (!a.available && s.generation == a.last_generation)))
+            return fault(BridgeStatus::bad_lifecycle);
+    }
+    // An index per slot is sufficient, including explicit no-decision slots.
+    std::array<std::uint8_t, bot::max_agents> indices{};
+    constexpr std::uint8_t absent = UINT8_MAX;
+    indices.fill(absent);
+    for (std::size_t i = 0; i < commands.count; ++i) {
+        const auto& c = commands.commands[i];
+        const auto j = find(c.id);
+        if (j == roster_.count || indices[j] != absent || !c.generation ||
+            c.generation != frame.samples[j].generation ||
+            static_cast<unsigned>(c.intent) > static_cast<unsigned>(bot::Intent::disengage))
+            return fault(BridgeStatus::bad_command);
+        indices[j] = static_cast<std::uint8_t>(i);
+    }
+    output_.count = roster_.count;
+    claimed_.fill(false);
+    for (std::size_t i = 0; i < roster_.count; ++i)
+        update_agent(pool, i, indices[i] == absent ? nullptr : &commands.commands[indices[i]],
+                     frame.samples[i]);
+    ++tick_;
+    published_ = true;
+    return BridgeStatus::ok;
+}
+
+void MotionBridge::update_agent(const GoalPool& pool, std::size_t index,
+                                const portable::Command* command,
+                                const NavigationSample& s) noexcept {
+    auto& a = agents_[index];
+    auto& out = output_.records[index];
+    out = {};
+    out.session = roster_.session;
+    out.epoch = epoch_;
+    out.tick = tick_;
+    out.actor = {s.id, s.generation};
+    if (!s.generation) {
+        reset_agent(a);
+        a.available = false;
+        out.gate = MotionGate::unavailable;
+        return;
+    }
+    if (!a.available || s.generation != a.last_generation) reset_agent(a);
+    a.available = true;
+    a.last_generation = s.generation;
+    if (command) {
+        const auto dest = destination(command->intent,s);
+        if (!a.assigned || a.intent != command->intent || !same_ticket(a.ticket,dest)) {
+            reset_agent(a);
+            a.assigned = true;
+            a.intent = command->intent;
+            a.ticket = dest;
+        }
+        a.authorized = true;
+        a.decision_tick = tick_;
+    }
+    out.intent = a.intent;
+    out.ticket = a.ticket;
+    if (!a.authorized) { out.gate = a.denied; return; }
+    if (tick_ - a.decision_tick >= valid_ticks_) {
+        revoke(a, MotionGate::expired);
+        out.gate = a.denied;
+        return;
+    }
+    if (!navigates(a.intent)) { out.gate = MotionGate::non_navigation; return; }
+    if (!same_ticket(a.ticket,destination(a.intent,s))) {
+        revoke(a, MotionGate::goal_changed);
+        out.gate = a.denied;
+        return;
+    }
+    if (!a.ticket.owner) { out.gate = MotionGate::no_goal; return; }
+    const auto state = pool.state(a.ticket);
+    if (state == GoalState::stale) {
+        revoke(a, MotionGate::stale_goal);
+        out.gate = a.denied;
+        return;
+    }
+    if (!s.localized) {
+        revoke(a, MotionGate::missing_localization);
+        out.gate = a.denied;
+        return;
+    }
+    if (state == GoalState::planning) { out.gate = MotionGate::waiting_plan; return; }
+    const auto* plan = pool.ready_plan(a.ticket); // same owner, no concurrent mutation
+    out.gate = MotionGate::follow;
+    if (a.terminal) {
+        out.movement.status = a.terminal_status;
+        return;
+    }
+    if (!a.bound) {
+        a.bound = plan && a.follower.start(*plan,out.actor,tick_,config_);
+        if (!a.bound) {
+            a.terminal = true;
+            a.terminal_status = FollowStatus::invalid_observation;
+            out.movement.status = a.terminal_status;
+            return;
+        }
+    }
+    out.movement = a.follower.advance(*plan,{out.actor,a.ticket.revision,tick_,s.node,s.position});
+    if (out.movement.status != FollowStatus::moving &&
+        out.movement.status != FollowStatus::awaiting_node) {
+        a.bound = false;
+        a.terminal = true;
+        a.terminal_status = out.movement.status;
+    }
+}
+
+bool MotionBridge::claim(const GoalPool& pool, const RoutedMotion& record,
+                         std::uint64_t live_session, std::uint64_t live_tick,
+                         ActorKey live_actor, GoalTicket live_goal) noexcept {
+    if (!published_ || live_session != roster_.session || live_session != record.session ||
+        live_tick != record.tick || record.epoch != epoch_ ||
+        !actor_equal(live_actor,record.actor) || !same_ticket(live_goal,record.ticket) ||
+        record.gate != MotionGate::follow ||
+        record.movement.status != FollowStatus::moving) return false;
+    const auto i = find(record.actor.slot);
+    if (i == roster_.count || claimed_[i]) return false;
+    const auto& current = output_.records[i];
+    if (current.session != record.session || current.epoch != record.epoch ||
+        current.tick != record.tick || !actor_equal(current.actor,record.actor) ||
+        current.gate != record.gate || current.intent != record.intent ||
+        !same_ticket(current.ticket,record.ticket) ||
+        !movement_equal(current.movement,record.movement) || !pool.ready_plan(record.ticket))
+        return false;
+    claimed_[i] = true;
+    return true;
+}
+}

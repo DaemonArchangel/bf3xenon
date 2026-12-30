@@ -54,6 +54,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M3i original bounded route planner](analysis/M3i-route-field.md)
 - [M3j independent route-to-motion control](analysis/M3j-route-follow.md)
 - [M3k bounded shared destination scheduling](analysis/M3k-goal-pool.md)
+- [M3l time-sliced policy to fresh movement](analysis/M3l-motion-bridge.md)
 - [Bulk physical test gates (no Xenia)](docs/PHYSICAL_TEST_GATES.md)
 - [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)

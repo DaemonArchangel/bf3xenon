@@ -91,7 +91,15 @@ jobs:
             test "$(stat -c '%s' "$file")" -le 16777216
             cp -- "$file" "$build/"
           done
-          sha256sum "$build/native-probe.elf" "$build/native-probe.elf32" >> "$build/receipt.txt"
+          # Actual linker member selection matters for the H0 dependency review.
+          # This is bounded text from the isolated original/public-source build,
+          # not an executable or source dump.
+          map="$output/product/native-probe.map"
+          test -f "$map" && test ! -L "$map"
+          test "$(stat -c '%s' "$map")" -gt 0
+          test "$(stat -c '%s' "$map")" -le 16777216
+          cp -- "$map" "$build/link-map.txt"
+          sha256sum "$build/native-probe.elf" "$build/native-probe.elf32" "$build/link-map.txt" >> "$build/receipt.txt"
       - name: Check entry, load extent and exact conversion identity
         shell: bash
         run: |
