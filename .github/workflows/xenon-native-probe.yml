@@ -1,0 +1,107 @@
+name: Independent native Free60 probe candidate (compile only)
+on:
+  push:
+    paths:
+      - '.github/workflows/xenon-native-probe.yml'
+      - 'tests/build_native_candidate.sh'
+      - 'tests/audit_native_candidate.py'
+      - 'src/native_probe_main.cpp'
+      - 'src/standalone_probe.cpp'
+      - 'src/arch_probe.cpp'
+      - 'src/arch_entry.cpp'
+      - 'src/bot_policy.cpp'
+      - 'src/bot_scheduler.cpp'
+      - 'src/synthetic_workload.cpp'
+      - 'src/snapshot.cpp'
+      - 'src/frame_pipeline.cpp'
+      - 'src/diagnostic.cpp'
+      - 'src/workload_probe.cpp'
+      - 'src/route_field.cpp'
+      - 'src/route_follow.cpp'
+      - 'include/bf3xenon/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      IMAGE: docker.io/free60/toolchain@sha256:e22e7f62f110b7cda0ea85d7f581ce4b0efaed58af9b81371ff975fa99616b49
+      UPSTREAM: 261b721f15cb83dbe5d875c07b06130dfc298cc4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned public Free60 library source
+        uses: actions/checkout@v4
+        with:
+          repository: Free60Project/libxenon
+          ref: 261b721f15cb83dbe5d875c07b06130dfc298cc4
+          path: upstream-free60
+          persist-credentials: false
+      - name: Pull pinned public compiler
+        run: docker pull --platform linux/amd64 "$IMAGE"
+      - name: Isolated library and original probe build (no execution)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C upstream-free60 rev-parse HEAD)" = "$UPSTREAM"
+          input=$(mktemp -d)
+          output=$(mktemp -d)
+          build=build/native-candidate
+          mkdir -p "$input/original/include/bf3xenon" "$input/original/src" "$input/upstream/devkitxenon" "$build"
+          cp -a upstream-free60/libxenon "$input/upstream/"
+          cp upstream-free60/devkitxenon/app.lds upstream-free60/devkitxenon/rules "$input/upstream/devkitxenon/"
+          cp tests/build_native_candidate.sh "$input/original/"
+          for name in arch_probe bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe route_field route_follow standalone_probe; do
+            cp "src/$name.cpp" "$input/original/src/"
+            cp "include/bf3xenon/$name.hpp" "$input/original/include/bf3xenon/"
+          done
+          cp src/arch_entry.cpp src/native_probe_main.cpp "$input/original/src/"
+          cp include/bf3xenon/spsc_queue.hpp "$input/original/include/bf3xenon/"
+          {
+            echo "project_commit=$(git rev-parse HEAD)"
+            echo "upstream_commit=$UPSTREAM"
+            echo "compiler_image=$IMAGE"
+            docker image inspect "$IMAGE" --format 'image_id={{.Id}}'
+            sha256sum "$input/original/build_native_candidate.sh" "$input/original/src/"* "$input/original/include/bf3xenon/"*
+            sha256sum "$input/upstream/libxenon/LICENSE" "$input/upstream/devkitxenon/app.lds" "$input/upstream/devkitxenon/rules"
+          } > "$build/receipt.txt"
+          docker run --rm --platform linux/amd64 \
+            --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 128 --memory 2g --cpus 2 --user "$(id -u):$(id -g)" \
+            --tmpfs /tmp:rw,nosuid,nodev,size=256m \
+            --mount "type=bind,source=$input,target=/input,readonly" \
+            --mount "type=bind,source=$output,target=/output" \
+            --env HOME=/tmp --entrypoint /bin/sh "$IMAGE" -ceu '
+              export PATH=/usr/local/xenon/bin:/usr/local/xenon/usr/bin:/usr/bin:/bin
+              export LC_ALL=C
+              cp -a /input/upstream /output/upstream
+              export DEVKITXENON=/output/sdk
+              make -j2 -C /output/upstream/libxenon/ports/xenon libxenon.a
+              make -C /output/upstream/libxenon/ports/xenon install
+              sh /input/original/build_native_candidate.sh /input/original /output/sdk /output/product
+            ' 2>&1 | tee -a "$build/receipt.txt"
+          # Do not return executable files as deployable artifacts yet.
+          test -d "$output/product" && test ! -L "$output/product"
+          for name in native-probe.elf native-probe.elf32; do
+            file="$output/product/$name"
+            test -f "$file" && test ! -L "$file"
+            test "$(stat -c '%s' "$file")" -le 16777216
+            cp -- "$file" "$build/"
+          done
+          sha256sum "$build/native-probe.elf" "$build/native-probe.elf32" >> "$build/receipt.txt"
+      - name: Check entry, load extent and exact conversion identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          build=build/native-candidate
+          python3 tests/audit_native_candidate.py "$build/native-probe.elf" "$build/native-probe.elf32" | tee "$build/audit.txt"
+          readelf -h -l "$build/native-probe.elf" "$build/native-probe.elf32" > "$build/elf.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-probe-static-audit-only
+          path: build/native-candidate/*.txt
+          if-no-files-found: warn

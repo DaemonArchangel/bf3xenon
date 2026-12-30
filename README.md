@@ -22,6 +22,7 @@ make arch-link      # link-only callable ELF experiment, not runnable
 make workload-object # integrated original workload partial link, not runnable
 make workload-link   # independent callable original workload, not an OS executable
 make adapter-object  # original generic provider interface, link-only
+./build/test-standalone --report # original hosted bulk probe, not a console executable
 ./build/xex-inspect --help
 # Optional: inspect your own locally supplied XEX files (never commit them).
 ./build/xex-inspect --jsonl /path/to/inputs/*.xex
@@ -41,6 +42,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2f static link and toolchain discovery](analysis/M2f-link-and-toolchain.md)
 - [M2g structured diagnostic traces](analysis/M2g-diagnostics.md)
 - [M2h integrated original workload/compiler gate](analysis/M2h-workload-probe.md)
+- [M2i standalone native candidate preparation](analysis/M2i-native-candidate.md)
 - [M3a interface evidence and provider adapter](analysis/M3a-interface-evidence.md)
 - [Metadata-only extracted disc inventory utility](src/disc_inventory.py)
 - [M3c archive evidence and provenance check](analysis/M3c-archive-evidence.md)
@@ -63,8 +65,9 @@ The independently authored bot-policy reference operates only on synthetic
 observations and is tested separately from the XEX inspector.
 
 The architecture CI also cross-builds original test probes for big-endian PPC32
-and PPC64 Linux and runs them under QEMU. It does not produce an Xbox 360
-executable. No Xenia or retail-game emulation is used; real hardware is the
+and PPC64 Linux and runs them under QEMU. The separate M2i native candidate
+workflow attempts a Free60 standalone ELF build and static audit; no native
+execution or deployable artifact has been verified or published. No Xenia or retail-game emulation is used; real hardware is the
 sole runtime validation target. No physical console testing is requested while
 the owner is away or before the owner authorizes it.
 

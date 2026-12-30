@@ -104,6 +104,13 @@ WORKLOAD_SRCS := $(BOT_SRCS) $(PORTABLE_SRCS) $(PIPELINE_SRCS) $(DIAGNOSTIC_SRCS
 WORKLOAD_HEADERS := $(BOT_HEADERS) $(PORTABLE_HEADERS) $(PIPELINE_HEADERS) $(DIAGNOSTIC_HEADERS) include/bf3xenon/workload_probe.hpp
 WORKLOAD_OBJS := $(patsubst src/%.cpp,$(BUILD)/workload/%.o,$(WORKLOAD_SRCS))
 
+STANDALONE_SRCS := src/standalone_probe.cpp
+STANDALONE_HEADERS := include/bf3xenon/standalone_probe.hpp
+STANDALONE_DEPS := $(STANDALONE_SRCS) $(STANDALONE_HEADERS) $(WORKLOAD_SRCS) $(WORKLOAD_HEADERS) $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_HEADERS) $(NAV_SRCS) $(NAV_HEADERS) $(FOLLOW_SRCS) $(FOLLOW_HEADERS)
+
+$(BUILD)/test-standalone: tests/test_standalone_probe.cpp $(STANDALONE_DEPS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_standalone_probe.cpp $(STANDALONE_SRCS) $(WORKLOAD_SRCS) $(ARCH_SRCS) $(ARCH_ENTRY) $(NAV_SRCS) $(FOLLOW_SRCS) $(LDFLAGS) -o $@
+
 $(BUILD)/test-workload: tests/test_workload_probe.cpp $(WORKLOAD_SRCS) $(WORKLOAD_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_workload_probe.cpp $(WORKLOAD_SRCS) $(LDFLAGS) -o $@
 
@@ -156,9 +163,9 @@ $(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+portable-probes: $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
 
-test: $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+test: $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
@@ -172,13 +179,16 @@ test: $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provide
 	./$(BUILD)/test-provider-conformance
 	./$(BUILD)/test-route-field
 	./$(BUILD)/test-route-follow
+	./$(BUILD)/test-standalone
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
 
-test-json: $(BUILD)/xex-inspect
+test-json: $(BUILD)/xex-inspect $(BUILD)/test-standalone
 	python3 tests/test_jsonl.py
 	python3 tests/test_disc_inventory.py
 	python3 tests/test_archive_inventory.py
+	python3 tests/test_standalone_report.py $(BUILD)/test-standalone
+	python3 tests/test_native_candidate_audit.py
 
 clean:
 	rm -rf $(BUILD)

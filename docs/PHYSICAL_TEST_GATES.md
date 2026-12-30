@@ -19,6 +19,12 @@ these tests.
 | I2 Single-agent conformance | I1 and independent readback | Exact accepted ticks, generation-addressed commands, read-back events, explicit observable effects and shutdown | Receipt/readback mismatch, wrong actor, unexpected action, no/partial acceptance |
 | I3 Scale and stability | I2 | Bounded population progression, time budgets, resource measurements, errors, repeat runs, clean shutdown | First failed stage; preserve evidence without proceeding |
 
+M2i adds a [standalone native candidate build and bounded report](../analysis/M2i-native-candidate.md)
+with a strict host verifier. H0 remains open: actual native build/audit,
+linked dependencies/notices and an existing compatible launcher must be
+verified before distributing or executing a package. The old callable ELFs
+remain invalid for deployment.
+
 Only H0 is a host preparation gate. H1/H2 need a runnable original probe
 and real console execution for authoritative native ABI/timing claims.
 I1–I3 are conditional on I0, an evidence/permission gate that can be addressed

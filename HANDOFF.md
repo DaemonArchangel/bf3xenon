@@ -1,6 +1,6 @@
 # BF3Xenon handoff — 2026-12-30
 
-## Current checkpoint: M3j (independent route-to-motion control; host-only preparation)
+## Current checkpoint: M2i (standalone native candidate; M3j host controls intact)
 - Owner clarified: exhaust all feasible host-side work before the first
   unavoidable physical Xbox 360 test. The owner is away from the console;
   do not await permission to continue host-side work. Report the precise
@@ -180,6 +180,16 @@
   Host plan/follower sizes 5,288/56 bytes. Local core/JSONL/bench and adapter
   object audit pass; no game ABI, collision model or provider implementation.
 
+- M2i: [standalone native candidate preparation](analysis/M2i-native-candidate.md).
+  Local BXH1 hosted bulk runner (architecture, twice-replayed workload,
+  navigation smoke), 10 lines/351 bytes; 10 rejected sink writes,
+  552 corrupted report captures and 602 synthetic ELF pair rejects.
+  Upstream Free60 base library/example CI passed at pinned revision; full
+  published library image build failed during auxiliary-libs installation.
+  Isolated pinned base-library/CRT and original source compile-only workflow
+  added; real candidate build not yet verified; text audits only. No console
+  package or retail-provider code. M3j CI was still queued at check.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -205,7 +215,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; docs/PHYSICAL_TEST_GATES.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; docs/PHYSICAL_TEST_GATES.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -226,8 +236,9 @@ and local tests passed; M3g core and candidate CI green. M3h records community
 leads and the PC bot reference; all four core CI jobs passed. M3i original
 route field all five CI jobs green. M3j original route-to-motion control
 local tests passed; actual title motion, geometry and local admission remain
-unknown. Host-side independent native probe packaging (H0) and shared goal
-management remain useful; no console execution before the owner green light.
+unknown. M2i host BXH1 runner, decoder and ELF audit regressions passed;
+verify native candidate CI and dependency/launcher gate H0 next; shared goal
+management remains useful; no console execution before the owner green light.
 Prioritize verified console-specific offline
 session interfaces, agent lifecycle, observations, command delivery and
 independent effect readback; do not assume the PC build or report provides

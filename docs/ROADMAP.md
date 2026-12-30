@@ -55,6 +55,11 @@ All milestones distinguish independent prototypes from validated title support.
   reproducible independent test package/checksums and a minimal physical test
   checklist. Exit: all actionable host-side checks complete or documented
   with remaining independent work addressed. A package is not proof of boot.
+- M2i (host runner validated; native compile pending): [standalone native candidate preparation](../analysis/M2i-native-candidate.md).
+  Original bounded bulk BXH1 runner, strict host report decoder, ELF
+  conversion audit and separate pinned public Free60 source/CRT build
+  workflow. No binary publication or physical execution. H0 remains open
+  pending real native build, audit, dependency review and launcher verification.
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not

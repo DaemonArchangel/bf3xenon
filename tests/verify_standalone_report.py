@@ -1,0 +1,92 @@
+"""Strict host decoder for a single complete original BXH1 probe capture.
+
+A passing decode establishes report consistency, not origin or execution.
+No game logs or arbitrary console memory are accepted.
+"""
+import argparse
+import json
+import pathlib
+import re
+import struct
+
+MAX_BYTES = 512
+ARCH_GOLDEN = bytes.fromhex(
+    "12345678b791f3dd8acf13579bde024629068d112d5cd4d31234567800000001")
+WORK_GOLDEN = bytes.fromhex(
+    "0000010000000700000000d0000001d0cb5dc91ef6d21bfcccaf2c08936e3a18d1cc8d49015d008a")
+NAV_GOLDEN = bytes.fromhex("42584e31010403030401000000000000")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def decode(raw, expected_endian=None, expected_pointer=None):
+    require(len(raw) <= MAX_BYTES, "capture exceeds bound")
+    # Accept CRLF from the screen sink or LF from a host transcript.
+    require(b"\r" not in raw.replace(b"\r\n", b"\n"), "bare carriage return")
+    raw = raw.replace(b"\r\n", b"\n")
+    require(raw.endswith(b"\n"), "missing final newline")
+    lines = raw[:-1].split(b"\n")
+    require(len(lines) == 10 and lines[0] == b"BXH1 BEGIN", "missing/incomplete frame")
+    require(lines[-1] == b"BXH1 END 00", "non-success terminal status")
+    chunks = {}
+    for index, tag in enumerate((b"A0", b"A1", b"A2", b"W0", b"W1", b"W2", b"W3", b"N0"), 1):
+        m = re.fullmatch(rb"BXH1 " + tag + rb" ([0-9a-f]{32})", lines[index])
+        require(m is not None, "invalid chunk, order, length or hex")
+        chunks[tag] = bytes.fromhex(m.group(1).decode("ascii"))
+    a = b"".join(chunks[t] for t in (b"A0", b"A1", b"A2"))
+    w = b"".join(chunks[t] for t in (b"W0", b"W1", b"W2", b"W3"))
+    n = chunks[b"N0"]
+    require(a[:5] == b"BXA1\x01" and a[16:] == ARCH_GOLDEN, "architecture golden mismatch")
+    require(a[5] in (1, 2) and a[6] in (4, 8) and a[7] in (4, 8), "unknown architecture")
+    endian = "big" if a[5] == 1 else "little"
+    if expected_endian:
+        require(endian == expected_endian, "wrong endian")
+    if expected_pointer:
+        require(a[6] == expected_pointer, "wrong pointer width")
+    # The compiler layout is reported, not assumed to be a specific ABI.
+    align32, align64, alignptr, alignstruct, total, off32, off64, offptr = a[8:16]
+    require(all(v in (1, 2, 4, 8, 16) for v in (align32, align64, alignptr, alignstruct)),
+            "invalid alignment")
+    require(alignstruct >= max(align32, align64, alignptr) and total > 0 and
+            total % alignstruct == 0 and 0 < off32 <= off64 - 4 and
+            off64 <= offptr - 8 and offptr + a[6] <= total and
+            off32 % align32 == 0 and off64 % align64 == 0 and offptr % alignptr == 0,
+            "incoherent layout")
+    require(w[:8] == b"BXP1\x01\0\0\0" and w[24:] == WORK_GOLDEN, "workload golden mismatch")
+    pipeline, scheduler, workspace, frame = struct.unpack(">4I", w[8:24])
+    require(0 < scheduler <= pipeline <= workspace <= 1024 * 1024 and 0 < frame <= pipeline,
+            "incoherent workload sizes")
+    require(n == NAV_GOLDEN, "navigation golden mismatch")
+    return {"result": "report_consistent", "endian": endian, "pointer_bytes": a[6],
+            "long_bytes": a[7], "layout_bytes": total,
+            "pipeline_bytes": pipeline, "scheduler_bytes": scheduler,
+            "workspace_bytes": workspace, "frame_bytes": frame,
+            "applied_ticks_per_replay": 256, "decisions_per_replay": 1792,
+            "injected_faults": 208, "fault_trace_records": 464,
+            "clean_trace": w[40:48].hex(), "fault_trace": w[48:56].hex(),
+            "final_state": w[56:64].hex(),
+            "navigation_settled": n[5], "navigation_moves": n[6],
+            "navigation_holds": n[7], "navigation_stops": n[8],
+            "navigation_unreachable": n[9],
+            "scope": "consistent original report only; execution provenance unverified"}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("report", type=pathlib.Path)
+    p.add_argument("--expect-endian", choices=("big", "little"))
+    p.add_argument("--expect-pointer", type=int, choices=(4, 8))
+    args = p.parse_args()
+    try:
+        with args.report.open("rb") as f:
+            report = decode(f.read(MAX_BYTES + 1), args.expect_endian, args.expect_pointer)
+        print(json.dumps(report, indent=2, sort_keys=True))
+    except (OSError, ValueError) as e:
+        p.exit(1, f"FAIL: {e}\n")
+
+
+if __name__ == "__main__":
+    main()
