@@ -154,6 +154,7 @@ jobs:
             timeout 180 "$emulator" "$build/test-provider-conformance"
             timeout 180 "$emulator" "$build/test-route-field"
             timeout 180 "$emulator" "$build/test-route-follow"
+            timeout 180 "$emulator" "$build/test-goal-pool"
             timeout 180 "$emulator" "$build/test-standalone"
             timeout 180 "$emulator" "$build/test-standalone" --report > "$build/standalone.bxh1"
             python3 tests/verify_standalone_report.py "$build/standalone.bxh1" --expect-endian big --expect-pointer ${{ matrix.pointer_bytes }}

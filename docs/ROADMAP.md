@@ -135,8 +135,13 @@ title-specific integration claims.
   terminal/replan gates. 48 synthetic sessions and 137,907 observations;
   existing provider and wire contracts unchanged. Planar abstract motion
   only; actual traversability, localization and control API unknown.
-  Prioritize offline provider evidence; prepare H0 and bounded shared-goal
-  management independently where useful.
+  Prioritize offline provider evidence and prepare H0 independently.
+- M3k (host validated): [bounded shared destination scheduling](../analysis/M3k-goal-pool.md).
+  Four concurrent destination reservations, duplicate request sharing, one
+  aggregate planning budget, persistent round-robin, and explicit stale-ticket
+  invalidation. 736 completed fields and 150,190 oracle-matched queries.
+  No game geometry, objective selection, title actor binding or runtime
+  integration. Prioritize the native probe CI/H0 and real provider evidence.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

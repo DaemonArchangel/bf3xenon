@@ -49,7 +49,9 @@ def audit(path, machine, stack_dir, adapter=False):
                          "RouteField4step", "RouteField5query",
                          "WaypointPlan9configure", "WaypointPlan5begin",
                          "WaypointPlan4step", "WaypointPlan5query",
-                         "RouteFollower5start", "RouteFollower7advance"):
+                         "RouteFollower5start", "RouteFollower7advance",
+                         "GoalPool9configure", "GoalPool7request",
+                         "GoalPool7release", "GoalPool4step", "GoalPool10ready_plan"):
             assert any(required in name for name in exports), required
     unknown = sorted(name for name in unresolved
                      if name not in MEMORY and not COMPILER.fullmatch(name))
@@ -73,7 +75,7 @@ def audit(path, machine, stack_dir, adapter=False):
     print("Allocated section bytes (without link padding):", totals)
     max_frame = (0, "")
     entries = 0
-    for source in SOURCES + (("match_adapter", "provider_conformance", "route_field", "route_follow") if adapter else ()):
+    for source in SOURCES + (("match_adapter", "provider_conformance", "route_field", "route_follow", "goal_pool") if adapter else ()):
         path = pathlib.Path(stack_dir) / (source + ".su")
         assert path.is_file(), f"Missing stack report: {path}"
         for line in path.read_text().splitlines():

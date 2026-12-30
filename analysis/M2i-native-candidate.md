@@ -115,3 +115,14 @@ documented permission-compatible actual title provider (I0) remain separate
 unresolved integration questions; this standalone probe does not address
 Blaze, Frostbite lifecycle, input or authorization. Continue useful host-side
 work without asking the owner for console execution.
+
+
+## Follow-up dependency document check
+
+At the pinned Free60 revision, the [base library LICENSE](https://github.com/Free60Project/libxenon/blob/261b721f15cb83dbe5d875c07b06130dfc298cc4/libxenon/LICENSE)
+(blob `dfe5307618d8f54f82e83fed3606ee6325d60915`) permits redistribution under
+notice/disclaimer retention and non-endorsement conditions. This is not a
+complete linked-dependency audit: the upstream base archive contains additional
+third-party components, and the selected compiler/runtime archives also need
+review. Inspect actual linked members and applicable notices once the candidate
+build is available. Keep returning text audits only; H0 remains open.

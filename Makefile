@@ -69,6 +69,12 @@ FOLLOW_HEADERS := include/bf3xenon/route_follow.hpp
 $(BUILD)/test-route-follow: tests/test_route_follow.cpp $(FOLLOW_SRCS) $(FOLLOW_HEADERS) $(NAV_SRCS) $(NAV_HEADERS) | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_route_follow.cpp $(FOLLOW_SRCS) $(NAV_SRCS) $(LDFLAGS) -o $@
 
+GOAL_SRCS := src/goal_pool.cpp
+GOAL_HEADERS := include/bf3xenon/goal_pool.hpp
+
+$(BUILD)/test-goal-pool: tests/test_goal_pool.cpp $(GOAL_SRCS) $(GOAL_HEADERS) $(FOLLOW_SRCS) $(FOLLOW_HEADERS) $(NAV_SRCS) $(NAV_HEADERS) | $(BUILD)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_goal_pool.cpp $(GOAL_SRCS) $(FOLLOW_SRCS) $(NAV_SRCS) $(LDFLAGS) -o $@
+
 DIAGNOSTIC_SRCS := src/diagnostic.cpp
 DIAGNOSTIC_HEADERS := include/bf3xenon/diagnostic.hpp
 
@@ -140,7 +146,11 @@ $(BUILD)/workload/route_follow.o: $(FOLLOW_SRCS) $(FOLLOW_HEADERS) $(NAV_HEADERS
 	mkdir -p $(BUILD)/workload
 	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -fstack-usage -c $(FOLLOW_SRCS) -o $@
 
-$(BUILD)/adapter-core.o: $(BUILD)/workload-core.o $(BUILD)/workload/match_adapter.o $(BUILD)/workload/provider_conformance.o $(BUILD)/workload/route_field.o $(BUILD)/workload/route_follow.o
+$(BUILD)/workload/goal_pool.o: $(GOAL_SRCS) $(GOAL_HEADERS) $(FOLLOW_HEADERS) $(NAV_HEADERS) | $(BUILD)
+	mkdir -p $(BUILD)/workload
+	$(CXX) $(CPPFLAGS) -O2 -std=c++17 -Wall -Wextra -Wpedantic $(ARCH_FREESTANDING) -fno-pic -fno-pie $(ARCHFLAGS) -fstack-usage -c $(GOAL_SRCS) -o $@
+
+$(BUILD)/adapter-core.o: $(BUILD)/workload-core.o $(BUILD)/workload/match_adapter.o $(BUILD)/workload/provider_conformance.o $(BUILD)/workload/route_field.o $(BUILD)/workload/route_follow.o $(BUILD)/workload/goal_pool.o
 	$(CXX) $(ARCHFLAGS) -nostdlib -nostartfiles -nodefaultlibs -no-pie -Wl,-r -Wl,--build-id=none $^ -o $@
 
 adapter-object: $(BUILD)/adapter-core.o
@@ -163,9 +173,9 @@ $(BUILD)/test-arch: tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(ARCH_
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tests/test_arch_probe.cpp $(ARCH_SRCS) $(ARCH_ENTRY) $(LDFLAGS) -o $@
 
 # Build only; invocation can be under a cross-architecture user-mode emulator.
-portable-probes: $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
+portable-probes: $(BUILD)/test-goal-pool $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-bot $(BUILD)/test-scheduler $(BUILD)/test-xex
 
-test: $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
+test: $(BUILD)/test-goal-pool $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-field $(BUILD)/test-provider-conformance $(BUILD)/test-match-adapter $(BUILD)/test-workload-memory $(BUILD)/test-workload $(BUILD)/test-diagnostic $(BUILD)/test-arch $(BUILD)/pipeline-bench $(BUILD)/test-pipeline $(BUILD)/test-portable $(BUILD)/test-scheduler $(BUILD)/test-xex $(BUILD)/test-bot $(BUILD)/xex-inspect
 	./$(BUILD)/test-xex
 	./$(BUILD)/test-bot
 	./$(BUILD)/test-scheduler
@@ -179,6 +189,7 @@ test: $(BUILD)/test-standalone $(BUILD)/test-route-follow $(BUILD)/test-route-fi
 	./$(BUILD)/test-provider-conformance
 	./$(BUILD)/test-route-field
 	./$(BUILD)/test-route-follow
+	./$(BUILD)/test-goal-pool
 	./$(BUILD)/test-standalone
 	./$(BUILD)/pipeline-bench --verify
 	./$(BUILD)/xex-inspect --help
