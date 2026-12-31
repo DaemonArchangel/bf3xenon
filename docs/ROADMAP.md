@@ -61,6 +61,13 @@ All milestones distinguish independent prototypes from validated title support.
   workflow. No binary publication or physical execution. H0 remains open
   pending linked-dependency review, launcher verification, and confirmation of
   new candidate builds after source changes.
+- M2j: [actual native dependency review](../analysis/M2j-native-dependency-review.md).
+  Native standalone ELF compile/static audit passed; archive selections and
+  retained allocated bytes correlated with actual ELF receipt. Replace the
+  upstream GPL-identified diagnostic font in the isolated SDK copy with
+  independently authored glyphs; local generation and map tests pass.
+  New font candidate requires native compile/static byte verification;
+  packaging notices, startup/exit review and existing launcher still open.
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not
@@ -154,7 +161,7 @@ title-specific integration claims.
   [Portability follow-up](../analysis/M3l-portability-followup.md): GCC/Clang/
   PPC32 and native compile passed; PPC64 failure at valid configuration
   initialization addressed with const-reference boundary and local tests.
-  Await PPC64 confirmation.
+  Follow-up ba2ff8e all six CI jobs green; PPC64 fixed for tested workloads.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

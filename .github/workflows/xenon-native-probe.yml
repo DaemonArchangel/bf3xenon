@@ -5,6 +5,8 @@ on:
       - '.github/workflows/xenon-native-probe.yml'
       - 'tests/build_native_candidate.sh'
       - 'tests/audit_native_candidate.py'
+      - 'tests/audit_native_link_map.py'
+      - 'tests/generate_probe_font.py'
       - 'src/native_probe_main.cpp'
       - 'src/standalone_probe.cpp'
       - 'src/arch_probe.cpp'
@@ -52,6 +54,11 @@ jobs:
           build=build/native-candidate
           mkdir -p "$input/original/include/bf3xenon" "$input/original/src" "$input/upstream/devkitxenon" "$build"
           cp -a upstream-free60/libxenon "$input/upstream/"
+          # Upstream console.c uses a GPL-identified Linux kernel font.
+          # Replace ONLY the copied header with independently authored glyphs.
+          font=libxenon/drivers/console/font_8x16.h
+          test "$(git -C upstream-free60 hash-object "$font")" = 4f69d9e5d9c6cf987c45272a944f662a87e2a2f0
+          python3 tests/generate_probe_font.py header "$input/upstream/$font"
           cp upstream-free60/devkitxenon/app.lds upstream-free60/devkitxenon/rules "$input/upstream/devkitxenon/"
           cp tests/build_native_candidate.sh "$input/original/"
           for name in arch_probe bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe route_field route_follow standalone_probe; do
@@ -67,6 +74,8 @@ jobs:
             docker image inspect "$IMAGE" --format 'image_id={{.Id}}'
             sha256sum "$input/original/build_native_candidate.sh" "$input/original/src/"* "$input/original/include/bf3xenon/"*
             sha256sum "$input/upstream/libxenon/LICENSE" "$input/upstream/devkitxenon/app.lds" "$input/upstream/devkitxenon/rules"
+            echo "replaced_upstream_font_blob=4f69d9e5d9c6cf987c45272a944f662a87e2a2f0"
+            sha256sum tests/generate_probe_font.py "$input/upstream/$font"
           } > "$build/receipt.txt"
           docker run --rm --platform linux/amd64 \
             --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -106,6 +115,8 @@ jobs:
           set -euo pipefail
           build=build/native-candidate
           python3 tests/audit_native_candidate.py "$build/native-probe.elf" "$build/native-probe.elf32" | tee "$build/audit.txt"
+          python3 tests/audit_native_link_map.py "$build/link-map.txt" "$build/audit.txt" | tee "$build/link-members.txt"
+          python3 tests/generate_probe_font.py verify "$build/native-probe.elf" "$build/native-probe.elf32" | tee "$build/font-audit.txt"
           readelf -h -l "$build/native-probe.elf" "$build/native-probe.elf32" > "$build/elf.txt"
       - uses: actions/upload-artifact@v4
         if: always()

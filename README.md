@@ -43,6 +43,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M2g structured diagnostic traces](analysis/M2g-diagnostics.md)
 - [M2h integrated original workload/compiler gate](analysis/M2h-workload-probe.md)
 - [M2i standalone native candidate preparation](analysis/M2i-native-candidate.md)
+- [M2j native dependency review and original diagnostic font](analysis/M2j-native-dependency-review.md)
 - [M3a interface evidence and provider adapter](analysis/M3a-interface-evidence.md)
 - [Metadata-only extracted disc inventory utility](src/disc_inventory.py)
 - [M3c archive evidence and provenance check](analysis/M3c-archive-evidence.md)

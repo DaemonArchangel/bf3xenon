@@ -133,3 +133,10 @@ linker map to `link-map.txt` after regular-file and 16 MiB size checks,
 hashes the copied map, and includes it in the static text artifact. This
 provides actual link-member selection for the dependency review once CI
 completes. The link command, native executable and report format are unchanged.
+
+
+M2j follow-up: the actual native Free60 compile and static ELF audit
+passed, including after the PPC64 portability fix. See
+[M2j native dependency review](M2j-native-dependency-review.md) for the
+verified artifact SHA-256, archive selection versus retained bytes,
+original diagnostic font replacement and remaining H0 requirements.

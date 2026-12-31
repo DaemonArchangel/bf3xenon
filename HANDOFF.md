@@ -223,6 +223,17 @@
   load extent). Linked-dependency and launcher review still required; no
   binary publication or execution.
 
+- M2j: [actual native dependency review and original font](analysis/M2j-native-dependency-review.md).
+  ba2ff8e all six CI jobs green, including PPC64 correction and native
+  compile/static ELF audit. Downloaded text artifact digest verified;
+  selected/allocated archive-member counts: Free60 60/25, GCC 3/3,
+  Newlib 72/55, libm/libstdc++ 0/0. Actual upstream font data retained;
+  its GPL-identified header is replaced by original 95 printable glyphs
+  in isolated source copy; CI will verify exact linked/converted font bytes.
+  Local parser/glyph tests pass, new cross-build pending. No binary
+  publication or deployment. Dependency notices, startup/exit and launcher
+  review remaining; no title provider.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -248,7 +259,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; analysis/M3k-goal-pool.md; analysis/M3l-motion-bridge.md; analysis/M3l-portability-followup.md; docs/PHYSICAL_TEST_GATES.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M2j-native-dependency-review.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; analysis/M3k-goal-pool.md; analysis/M3l-motion-bridge.md; analysis/M3l-portability-followup.md; docs/PHYSICAL_TEST_GATES.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -270,11 +281,12 @@ leads and the PC bot reference; all four core CI jobs passed. M3i original
 route field all five CI jobs green. M3j original route-to-motion control
 local tests passed; actual title motion, geometry and local admission remain
 unknown. M2i host BXH1 runner, decoder and ELF audit regressions passed;
-native candidate compile/static ELF audit now passed on M3l; review linked
-dependencies and launcher for H0 next.
+native candidate compile/static ELF audit now passed on M3l; M2j has correlated linked
+member evidence and prepared an original font replacement; verify new
+candidate and remaining notices/lifecycle/launcher for H0 next.
 M3k local shared-goal management and M3l integrated policy-to-motion bridge
 complete; GCC/Clang/PPC32/pinned compile passed, PPC64 initiation failure
-under correction and remote confirmation pending. Actual provider/observations/input release
+corrected (ba2ff8e all six CI jobs passed). Actual provider/observations/input release
 and independent readback still needed.
 No console execution before the owner green light.
 Prioritize verified console-specific offline

@@ -20,10 +20,14 @@ these tests.
 | I3 Scale and stability | I2 | Bounded population progression, time budgets, resource measurements, errors, repeat runs, clean shutdown | First failed stage; preserve evidence without proceeding |
 
 M2i adds a [standalone native candidate build and bounded report](../analysis/M2i-native-candidate.md)
-with a strict host verifier. H0 remains open: actual native build/audit,
-linked dependencies/notices and an existing compatible launcher must be
-verified before distributing or executing a package. The old callable ELFs
-remain invalid for deployment.
+with a strict host verifier. The actual native compile/static ELF audit
+passed, including after the PPC64 portability correction. M2j
+[dependency review](../analysis/M2j-native-dependency-review.md) distinguishes
+selected and retained archive members and replaces the upstream font in the
+isolated build. H0 remains open: validate the new candidate and linked
+dependency notices, normal SDK lifecycle and an existing compatible launcher
+before distributing or executing a package. The old callable ELFs remain
+invalid for deployment.
 
 Only H0 is a host preparation gate. H1/H2 need a runnable original probe
 and real console execution for authoritative native ABI/timing claims.

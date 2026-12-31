@@ -27,8 +27,9 @@ defaults, maximum legal values, and mutation of the caller's configuration
 after the follower starts. Existing invalid configurations still reject.
 
 Local `make -j2 test`, `make test-json`, `make bench`, and combined adapter
-audit pass, preserving M3j/M3k/M3l goldens. PPC64 confirmation remains pending
-until new CI finishes; no cross compiler or QEMU installed locally.
+audit pass, preserving M3j/M3k/M3l goldens. The follow-up commit ba2ff8eec62c8eb26b0d7d5e6f30ab6542d66067 passed all six
+CI jobs, including PPC64 ([core run](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52873751056)).
+The exact compiler-generated cause is still not independently isolated.
 
 ## Separate native candidate milestone
 

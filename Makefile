@@ -212,6 +212,8 @@ test-json: $(BUILD)/xex-inspect $(BUILD)/test-standalone
 	python3 tests/test_archive_inventory.py
 	python3 tests/test_standalone_report.py $(BUILD)/test-standalone
 	python3 tests/test_native_candidate_audit.py
+	python3 tests/test_native_link_map.py
+	python3 tests/test_probe_font.py $(BUILD)/test-standalone
 
 clean:
 	rm -rf $(BUILD)
