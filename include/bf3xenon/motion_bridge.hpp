@@ -56,7 +56,7 @@ public:
     MotionBridge(const MotionBridge&) = delete;
     MotionBridge& operator=(const MotionBridge&) = delete;
     BridgeStatus start(const portable::Roster& roster, std::size_t valid_ticks,
-                       FollowConfig config = {}) noexcept;
+                       const FollowConfig& config = {}) noexcept;
     BridgeStatus advance(const GoalPool& pool, const portable::CommandBatch& commands,
                          const NavigationFrame& frame) noexcept;
     void stop() noexcept;

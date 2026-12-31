@@ -193,6 +193,13 @@ void focused() {
     assert(bad_roster.start(r,1,{0,0,1})==BridgeStatus::bad_request);
     assert(bad_roster.start(r,1)==BridgeStatus::ok);
     assert(bad_roster.start(r,1)==BridgeStatus::already_started);
+    bad_roster.stop();
+    const FollowConfig maximum{65534,65534,65535};
+    assert(bad_roster.start(r,2,maximum)==BridgeStatus::ok);
+    bad_roster.stop();
+    FollowConfig mutable_config{0,2,3};
+    assert(bad_roster.start(r,2,mutable_config)==BridgeStatus::ok);
+    bad_roster.stop();
 }
 
 // Original point-plant fixture driving the actual MatchAdapter callbacks.

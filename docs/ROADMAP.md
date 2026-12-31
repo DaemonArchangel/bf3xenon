@@ -55,11 +55,12 @@ All milestones distinguish independent prototypes from validated title support.
   reproducible independent test package/checksums and a minimal physical test
   checklist. Exit: all actionable host-side checks complete or documented
   with remaining independent work addressed. A package is not proof of boot.
-- M2i (host runner validated; native compile pending): [standalone native candidate preparation](../analysis/M2i-native-candidate.md).
+- M2i (host runner and actual native compile/static ELF audit passed): [standalone native candidate preparation](../analysis/M2i-native-candidate.md).
   Original bounded bulk BXH1 runner, strict host report decoder, ELF
   conversion audit and separate pinned public Free60 source/CRT build
   workflow. No binary publication or physical execution. H0 remains open
-  pending real native build, audit, dependency review and launcher verification.
+  pending linked-dependency review, launcher verification, and confirmation of
+  new candidate builds after source changes.
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not
@@ -150,6 +151,10 @@ title-specific integration claims.
   No concrete game provider, actual input conversion or effect readback.
   Native candidate CI now retains bounded linker-map text for H0 review.
   Prioritize actual console interface evidence and native CI.
+  [Portability follow-up](../analysis/M3l-portability-followup.md): GCC/Clang/
+  PPC32 and native compile passed; PPC64 failure at valid configuration
+  initialization addressed with const-reference boundary and local tests.
+  Await PPC64 confirmation.
 - Determine what is actually known versus unverified about title interfaces,
   multiplayer authority, AI navigation, local match and lifecycle capabilities.
 - Assess whether documented, permission-compatible interfaces exist for adding

@@ -84,6 +84,25 @@ void fault_cases() {
            !f.start(p, actor, 0, {UINT16_MAX, 1, 3}) &&
            !f.start(p, actor, 0, {0, UINT16_MAX, 3}));
 
+    // Keep the six-byte configuration at a stable call boundary: exercise a
+    // constexpr lvalue, a mutable lvalue, a temporary, and the default. The
+    // follower must copy rather than retain the caller's configuration.
+    assert(f.start(p, actor, 99, conf));
+    assert(f.start(p, actor, 99, FollowConfig{0, 1, 3}));
+    assert(f.start(p, actor, 99));
+    assert(f.start(p, actor, 99, FollowConfig{65534, 65534, 65535}));
+    FollowConfig mutable_config{0, 2, 3};
+    assert(f.start(p, actor, 100, mutable_config));
+    mutable_config = {65534, 1, 1};
+    for (std::uint64_t tick = 100; tick < 104; ++tick) {
+        const auto movement=f.advance(p,obs(p,tick,0,{0,0}));
+        if (tick < 103) {
+            assert(movement.status==FollowStatus::moving && movement.axis_x==axis_full);
+        } else {
+            zero(movement, FollowStatus::stalled);
+        }
+    }
+
     // Every rejected observation revokes the controller until explicit start.
     for (unsigned fault = 0; fault < 10; ++fault) {
         assert(f.start(p, actor, 100, conf));

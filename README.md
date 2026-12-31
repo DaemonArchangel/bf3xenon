@@ -55,6 +55,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M3j independent route-to-motion control](analysis/M3j-route-follow.md)
 - [M3k bounded shared destination scheduling](analysis/M3k-goal-pool.md)
 - [M3l time-sliced policy to fresh movement](analysis/M3l-motion-bridge.md)
+- [M3l portability follow-up and native build evidence](analysis/M3l-portability-followup.md)
 - [Bulk physical test gates (no Xenia)](docs/PHYSICAL_TEST_GATES.md)
 - [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
@@ -68,7 +69,7 @@ observations and is tested separately from the XEX inspector.
 
 The architecture CI also cross-builds original test probes for big-endian PPC32
 and PPC64 Linux and runs them under QEMU. The separate M2i native candidate
-workflow attempts a Free60 standalone ELF build and static audit; no native
+workflow has passed a Free60 standalone ELF build and static audit; no native
 execution or deployable artifact has been verified or published. No Xenia or retail-game emulation is used; real hardware is the
 sole runtime validation target. No physical console testing is requested while
 the owner is away or before the owner authorizes it.

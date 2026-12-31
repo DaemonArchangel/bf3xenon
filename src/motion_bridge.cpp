@@ -5,7 +5,7 @@ namespace {
 bool actor_equal(ActorKey a, ActorKey b) noexcept {
     return a.slot == b.slot && a.generation == b.generation;
 }
-bool valid_config(FollowConfig config) noexcept {
+bool valid_config(const FollowConfig& config) noexcept {
     return config.arrival_radius <= 2 * coordinate_limit &&
            config.progress_delta && config.progress_delta <= 2 * coordinate_limit &&
            config.stall_ticks;
@@ -44,7 +44,7 @@ void MotionBridge::reset_agent(Agent& a) noexcept {
     a.decision_tick = 0;
 }
 BridgeStatus MotionBridge::start(const portable::Roster& roster, std::size_t valid_ticks,
-                                 FollowConfig config) noexcept {
+                                 const FollowConfig& config) noexcept {
     if (started_) return BridgeStatus::already_started;
     if (!roster.session || !roster.count || roster.count > bot::max_agents ||
         !valid_ticks || valid_ticks > bot::max_agents || !valid_config(config) ||

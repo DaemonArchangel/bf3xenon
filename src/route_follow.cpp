@@ -70,7 +70,7 @@ bool WaypointPlan::position(Node node, Point& out) const noexcept {
 }
 
 bool RouteFollower::start(const WaypointPlan& plan, ActorKey actor,
-                          std::uint64_t first_tick, FollowConfig config) noexcept {
+                          std::uint64_t first_tick, const FollowConfig& config) noexcept {
     // Any start attempt revokes old movement state.
     stop(FollowStatus::idle);
     plan_ = nullptr;

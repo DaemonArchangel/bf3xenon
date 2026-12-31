@@ -214,6 +214,15 @@
   dependency review, not executables. M3k and earlier candidate CI still
   queued; actual game provider, native compile and H0 remain unverified.
 
+- M3l portability follow-up: [PPC64 failure and native build evidence](analysis/M3l-portability-followup.md).
+  M3l GCC/Clang/PPC32/pinned workload/native standalone build passed; PPC64
+  failed at the same valid-config initialization as M3j/M2i/M3k. Switch
+  FollowConfig call boundaries to const reference and add copy/parameter
+  regressions; local goldens unchanged, PPC64 confirmation pending. Native
+  text artifact digest verified; real ELF conversion passes (303,616-byte
+  load extent). Linked-dependency and launcher review still required; no
+  binary publication or execution.
+
 ## Reproduction
 ```sh
 make -j2 test
@@ -239,7 +248,7 @@ is eight successes, zero failures and four unique stored payload groups.
 AGENTS.md; docs/ROADMAP.md; analysis/M0-xex-feasibility.md;
 analysis/M1-validation.md; analysis/M2a-portability.md; analysis/M2b-pipeline.md;
 analysis/M2c-recovery.md; analysis/M2d-workload-profile.md;
-analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; analysis/M3k-goal-pool.md; analysis/M3l-motion-bridge.md; docs/PHYSICAL_TEST_GATES.md;
+analysis/M2e-toolchain.md; analysis/M2f-link-and-toolchain.md; analysis/M2g-diagnostics.md; analysis/M2h-workload-probe.md; analysis/M2i-native-candidate.md; analysis/M3a-interface-evidence.md; analysis/M3c-archive-evidence.md; analysis/M3d-provider-contract.md; analysis/M3e-actor-lifecycle.md; analysis/M3f-provider-conformance.md; analysis/M3g-export-evidence.md; analysis/M3h-community-evidence.md; analysis/M3i-route-field.md; analysis/M3j-route-follow.md; analysis/M3k-goal-pool.md; analysis/M3l-motion-bridge.md; analysis/M3l-portability-followup.md; docs/PHYSICAL_TEST_GATES.md;
 include/bf3xenon/frame_pipeline.hpp. Raw results in analysis/M2b-host-results.txt.
 
 ## Limitations
@@ -261,9 +270,11 @@ leads and the PC bot reference; all four core CI jobs passed. M3i original
 route field all five CI jobs green. M3j original route-to-motion control
 local tests passed; actual title motion, geometry and local admission remain
 unknown. M2i host BXH1 runner, decoder and ELF audit regressions passed;
-verify native candidate CI and dependency/launcher gate H0 next.
+native candidate compile/static ELF audit now passed on M3l; review linked
+dependencies and launcher for H0 next.
 M3k local shared-goal management and M3l integrated policy-to-motion bridge
-complete; remote checks pending. Actual provider/observations/input release
+complete; GCC/Clang/PPC32/pinned compile passed, PPC64 initiation failure
+under correction and remote confirmation pending. Actual provider/observations/input release
 and independent readback still needed.
 No console execution before the owner green light.
 Prioritize verified console-specific offline

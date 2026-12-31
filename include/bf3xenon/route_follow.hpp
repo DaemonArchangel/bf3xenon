@@ -39,6 +39,8 @@ private:
 struct ActorKey {
     std::uint32_t slot = 0, generation = 0;
 };
+// Read by const reference at the call boundary; consumers copy the values.
+// Avoid six-byte aggregate-by-value transport at an ABI call boundary.
 struct FollowConfig {
     std::uint16_t arrival_radius = 2; // inclusive L-infinity distance
     std::uint16_t progress_delta = 1; // cumulative improvement threshold
@@ -74,7 +76,7 @@ public:
     RouteFollower(const RouteFollower&) = delete;
     RouteFollower& operator=(const RouteFollower&) = delete;
     bool start(const WaypointPlan& plan, ActorKey actor,
-               std::uint64_t first_tick, FollowConfig config = {}) noexcept;
+               std::uint64_t first_tick, const FollowConfig& config = {}) noexcept;
     MotionIntent advance(const WaypointPlan& plan, const MotionObservation& observation) noexcept;
     FollowStatus status() const noexcept { return status_; }
 private:
