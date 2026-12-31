@@ -24,8 +24,9 @@ with a strict host verifier. The actual native compile/static ELF audit
 passed, including after the PPC64 portability correction. M2j
 [dependency review](../analysis/M2j-native-dependency-review.md) distinguishes
 selected and retained archive members and replaces the upstream font in the
-isolated build. H0 remains open: validate the new candidate and linked
-dependency notices, normal SDK lifecycle and an existing compatible launcher
+isolated build. The new candidate also passed compile, link-map and exact
+font-byte checks. H0 remains open: complete linked dependency notices,
+normal SDK lifecycle review and verify an existing compatible launcher
 before distributing or executing a package. The old callable ELFs remain
 invalid for deployment.
 

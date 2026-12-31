@@ -229,8 +229,9 @@
   selected/allocated archive-member counts: Free60 60/25, GCC 3/3,
   Newlib 72/55, libm/libstdc++ 0/0. Actual upstream font data retained;
   its GPL-identified header is replaced by original 95 printable glyphs
-  in isolated source copy; CI will verify exact linked/converted font bytes.
-  Local parser/glyph tests pass, new cross-build pending. No binary
+  in isolated source copy. 190feb6 all six CI jobs green, exact original
+  linked/converted font bytes confirmed; artifact SHA matched and local
+  map audit matches CI byte-for-byte. Local parser/glyph tests pass. No binary
   publication or deployment. Dependency notices, startup/exit and launcher
   review remaining; no title provider.
 
@@ -282,8 +283,8 @@ route field all five CI jobs green. M3j original route-to-motion control
 local tests passed; actual title motion, geometry and local admission remain
 unknown. M2i host BXH1 runner, decoder and ELF audit regressions passed;
 native candidate compile/static ELF audit now passed on M3l; M2j has correlated linked
-member evidence and prepared an original font replacement; verify new
-candidate and remaining notices/lifecycle/launcher for H0 next.
+member evidence and verified an original font replacement in both ELF
+images; remaining notices/lifecycle/launcher for H0 next.
 M3k local shared-goal management and M3l integrated policy-to-motion bridge
 complete; GCC/Clang/PPC32/pinned compile passed, PPC64 initiation failure
 corrected (ba2ff8e all six CI jobs passed). Actual provider/observations/input release

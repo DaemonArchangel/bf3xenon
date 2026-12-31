@@ -66,8 +66,9 @@ All milestones distinguish independent prototypes from validated title support.
   retained allocated bytes correlated with actual ELF receipt. Replace the
   upstream GPL-identified diagnostic font in the isolated SDK copy with
   independently authored glyphs; local generation and map tests pass.
-  New font candidate requires native compile/static byte verification;
-  packaging notices, startup/exit review and existing launcher still open.
+  New font candidate compile, link-member and exact font-byte checks passed
+  (190feb6, all six CI jobs green); packaging notices, startup/exit review
+  and existing launcher still open.
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not

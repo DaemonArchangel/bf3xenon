@@ -84,7 +84,7 @@ workflow independently checks the linked 4,096-byte font symbol and exact
 file-backed bytes against the original generated table in **both** ELF
 images. The linker-map report and font-audit result are included in the
 text-only static artifact. Font rendering remains untested on physical
-hardware; the new build itself must pass the native workflow.
+hardware; the new build passed the native workflow as recorded below.
 
 ## Reproduction and remaining gates
 
@@ -97,12 +97,34 @@ python3 tests/audit_native_link_map.py LINK_MAP ELF_AUDIT
 
 All local regression, JSONL, map and font tests passed; 23 malformed
 map/receipt cases rejected. Both downloaded actual previous maps pass the
-new correlation tool. The replacement font still requires actual cross-build
-validation. H0 is not complete: audit the new candidate, remaining transitive
-source/header and Newlib/GCC runtime notices and provenance, and verify an
+new correlation tool. The replacement font passed actual cross-build and byte checks. H0 is not
+complete: review remaining transitive source/header and Newlib/GCC runtime
+notices and provenance, and verify an
 existing compatible launcher. The map shows platform configuration/storage
 and hardware shutdown code is retained from public SDK components; merely
 linking it does not show what executes, nor prove that startup/exit is safe
 on the owner's machine. Review the normal SDK lifecycle and do not prescribe
 firmware or loader modifications. No native binary distribution, physical
 execution or title integration is authorized by this result.
+
+## Actual replacement build: all six jobs green
+
+Commit [190feb628f873e0151d8af6272baf4d973769928](https://github.com/DaemonArchangel/bf3xenon/commit/190feb628f873e0151d8af6272baf4d973769928):
+[core four jobs](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52874880697),
+[pinned original workload](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52874880699),
+[native compile with ELF, dependency and font byte audit](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52874880729)
+all passed. The [returned text artifact](https://github.com/DaemonArchangel/bf3xenon/actions/runs/52874880729/artifacts/18292646036)
+matched its published SHA-256
+`41b3a4258acf739af973933096746c9585292759e8234699b400eccafe6b956f`.
+Local map correlation was byte-for-byte identical to the CI report.
+Archive counts and 303,616-byte load extent are unchanged; new font bytes
+verified exactly in both retained ELF files. New linked/converted hashes:
+`fc8328b786de994638c4aee8259bc3c82f58a13ea52ddd03c57ab34e7172c0de`
+and
+`44a7b395eae44b868b3d6623509dfc3e322d7e65b477cecce452a3cec2541ca8`.
+Map digest unchanged because the contribution size and layout are unchanged.
+The pinned [upstream toolchain build description](https://github.com/Free60Project/libxenon/blob/261b721f15cb83dbe5d875c07b06130dfc298cc4/toolchain/build-xenon-toolchain)
+names GCC 16.2.0, Binutils 2.47 and Newlib 4.6.0.20260123. These are leads
+for the remaining runtime archive source/notice provenance review, not a
+complete build reproducibility or license certification. No native binary
+distributed or executed; H0 remains open as above.
