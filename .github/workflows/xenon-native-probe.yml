@@ -20,6 +20,10 @@ on:
       - 'src/workload_probe.cpp'
       - 'src/route_field.cpp'
       - 'src/route_follow.cpp'
+      - 'src/match_adapter.cpp'
+      - 'src/goal_pool.cpp'
+      - 'src/motion_bridge.cpp'
+      - 'src/motion_probe.cpp'
       - 'include/bf3xenon/**'
   workflow_dispatch:
 permissions:
@@ -61,7 +65,7 @@ jobs:
           python3 tests/generate_probe_font.py header "$input/upstream/$font"
           cp upstream-free60/devkitxenon/app.lds upstream-free60/devkitxenon/rules "$input/upstream/devkitxenon/"
           cp tests/build_native_candidate.sh "$input/original/"
-          for name in arch_probe bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe route_field route_follow standalone_probe; do
+          for name in arch_probe bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe route_field route_follow match_adapter goal_pool motion_bridge motion_probe standalone_probe; do
             cp "src/$name.cpp" "$input/original/src/"
             cp "include/bf3xenon/$name.hpp" "$input/original/include/bf3xenon/"
           done

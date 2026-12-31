@@ -69,6 +69,12 @@ All milestones distinguish independent prototypes from validated title support.
   New font candidate compile, link-member and exact font-byte checks passed
   (190feb6, all six CI jobs green); packaging notices, startup/exit review
   and existing launcher still open.
+- M2k (host validation): [integrated standalone motion workload](../analysis/M2k-integrated-native-probe.md).
+  Shared original fixture exercises 15 synthetic sessions, sparse policy,
+  actor replacement, route planning and once-only movement claims inside
+  the standalone candidate. BXH2 captures the exact prior M3l digest and
+  counters; version 1 is still decodable but not accepted as new evidence.
+  Native compile/link audit and H0 follow-up remain required.
 - Owner directive: maximize and exhaust feasible host-side development and
   validation before requiring any physical Xbox 360 test. CI is Linux GCC,
   Clang (ASan/UBSan/TSan), PPC32 and PPC64 QEMU. Linux PPC execution does not

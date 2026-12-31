@@ -1,4 +1,5 @@
 #include "bf3xenon/motion_bridge.hpp"
+#include "bf3xenon/motion_probe.hpp"
 #include <cassert>
 #include <iostream>
 #include <algorithm>
@@ -10,15 +11,6 @@ using namespace xenon::portable;
 namespace {
 const Point points[] = {{0,0},{10,0},{20,0},{30,0},{40,0}};
 const Edge edges[] = {{0,1,1},{1,2,1},{2,3,1},{3,0,1},{1,0,1},{2,1,1},{3,2,1}};
-std::uint64_t frames=0, commands=0, moves=0, sparse_moves=0, claims_rejected=0,
-              arrivals=0, unavailable=0, terminal=0;
-std::uint64_t digest=UINT64_C(14695981039346656037);
-void mix(std::uint64_t v) {
-    for (unsigned b=0;b<8;++b) {
-        digest ^= (v>>(b*8))&255u;
-        digest *= UINT64_C(1099511628211);
-    }
-}
 struct Fixture {
     GoalPool pool;
     MotionBridge bridge;
@@ -202,156 +194,16 @@ void focused() {
     bad_roster.stop();
 }
 
-// Original point-plant fixture driving the actual MatchAdapter callbacks.
-// No game code: instant planar moves to next waypoint, independent readback
-// on the following tick. Changes in intent/actor identity are deterministic.
-struct World {
-    Roster roster{};
-    NavigationFrame frame{};
-    GoalPool pool{};
-    MotionBridge bridge{};
-    GoalTicket cover{}, supply{}, objective{};
-    std::array<Node,bot::max_agents> positions{};
-    std::array<ActorGeneration,bot::max_agents> generations{};
-    std::array<std::uint64_t,bot::max_agents> last_decision{};
-    std::array<bot::Intent,bot::max_agents> intents{};
-    std::array<bool,bot::max_agents> has{};
-    std::array<bool,bot::max_agents> recently_commanded{};
-    std::size_t budget=0;
-    unsigned scenario=0;
-    bool live=false;
-    static bool begin(void* p,std::size_t count,Roster& out) noexcept {
-        auto& w=*static_cast<World*>(p);
-        assert(!w.live);
-        w.roster.session=100+w.scenario; w.roster.count=count;
-        for (std::size_t i=0;i<count;++i) {
-            w.roster.ids[i]=static_cast<AgentId>(4000-3*i);
-            w.positions[i]=static_cast<Node>(i%4);
-            w.generations[i]=1;
-        }
-        assert(w.pool.configure(5,points,edges,7));
-        w.cover=w.pool.request(1).ticket; w.supply=w.pool.request(2).ticket;
-        w.objective=w.pool.request(3).ticket;
-        const auto validity=(count+w.budget-1)/w.budget;
-        assert(w.bridge.start(w.roster,validity,{0,1,12})==BridgeStatus::ok);
-        out=w.roster; w.live=true; return true;
-    }
-    static bool observe(void* p,std::uint64_t tick,ObservationBatch& out) noexcept {
-        auto& w=*static_cast<World*>(p);
-        assert(w.live); out.session=w.frame.session=w.roster.session;
-        out.tick=w.frame.tick=tick; out.count=w.frame.count=w.roster.count;
-        for (std::size_t i=0;i<w.roster.count;++i) {
-            const bool absent=(tick+i*3)%47==13;
-            if (absent) { w.has[i]=false; }
-            if (tick && (tick+i*3)%47==14) {
-                ++w.generations[i]; w.positions[i]=static_cast<Node>((i+tick)%4);
-            }
-            const auto generation=absent?0:w.generations[i];
-            const auto j=w.roster.count-1-i; // provider order differs from roster
-            out.ids[j]=w.roster.ids[i]; out.generations[j]=generation;
-            bot::Observation obs{};
-            obs.health_pct=100; obs.ammo=10;
-            const auto phase=(tick/23+i)%5;
-            if (phase==0) { obs.health_pct=10; obs.cover_available=true; }
-            else if (phase==1) { obs.ammo=0; obs.supply_available=true; }
-            else if (phase==2) obs.objective_available=true;
-            else if (phase==3) obs.opponent_visible=true;
-            out.values[j]=obs;
-            w.frame.samples[i]={w.roster.ids[i],generation,true,w.positions[i],
-                points[w.positions[i]],w.cover,w.supply,w.objective};
-        }
-        return true;
-    }
-    static bool deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt) noexcept {
-        auto& w=*static_cast<World*>(p);
-        const auto planning=w.pool.step(2);
-        assert(planning.settled<=2);
-        w.recently_commanded.fill(false);
-        for (std::size_t j=0;j<in.count;++j) {
-            const auto& c=in.commands[j];
-            const auto i=(4000-c.id)/3;
-            assert(i<w.roster.count && !w.recently_commanded[i]);
-            w.recently_commanded[i]=true; w.has[i]=true;
-            w.last_decision[i]=in.tick; w.intents[i]=c.intent;
-            ++commands;
-        }
-        assert(w.bridge.advance(w.pool,in,w.frame)==BridgeStatus::ok);
-        const auto* batch=w.bridge.latest();
-        assert(batch && batch->count==w.roster.count);
-        for (std::size_t i=0;i<batch->count;++i) {
-            const auto& rec=batch->records[i];
-            const auto& sample=w.frame.samples[i];
-            assert(rec.session==in.session && rec.tick==in.tick &&
-                   rec.actor.slot==sample.id && rec.actor.generation==sample.generation);
-            mix(w.scenario); mix(i); mix(in.tick); mix(static_cast<unsigned>(rec.gate));
-            mix(static_cast<unsigned>(rec.movement.status)); mix(rec.actor.generation);
-            mix(static_cast<unsigned>(rec.intent)); mix(rec.movement.target);
-            mix(static_cast<std::uint16_t>(rec.movement.axis_x));
-            mix(static_cast<std::uint16_t>(rec.movement.axis_y));
-            if (!sample.generation) {
-                zero(rec,MotionGate::unavailable); ++unavailable; continue;
-            }
-            if (!w.has[i]) { zero(rec,MotionGate::undecided); continue; }
-            assert(rec.intent==w.intents[i]);
-            if (rec.gate!=MotionGate::follow || rec.movement.status!=FollowStatus::moving) {
-                assert(!rec.movement.axis_x && !rec.movement.axis_y);
-                if (rec.movement.status==FollowStatus::arrived) ++arrivals;
-                if (rec.movement.status==FollowStatus::stalled) ++terminal;
-                continue;
-            }
-            assert(in.tick-w.last_decision[i]<(w.roster.count+w.budget-1)/w.budget);
-            const auto expected=w.intents[i]==bot::Intent::move_to_cover?w.cover:
-                w.intents[i]==bot::Intent::resupply?w.supply:
-                w.intents[i]==bot::Intent::advance_objective?w.objective:GoalTicket{};
-            assert(expected.owner && same_ticket(expected,rec.ticket));
-            const auto target=rec.movement.target;
-            assert(target<4 && target!=sample.node);
-            bool connected=false;
-            for (auto edge:edges) connected|=edge.from==sample.node && edge.to==target;
-            assert(connected);
-            assert(rec.movement.axis_x==(points[target].x>sample.position.x?axis_full:-axis_full));
-            assert(!rec.movement.axis_y);
-            assert(w.bridge.claim(w.pool,rec,in.session,in.tick,{sample.id,sample.generation},expected));
-            assert(!w.bridge.claim(w.pool,rec,in.session,in.tick,{sample.id,sample.generation},expected));
-            ++claims_rejected; ++moves;
-            if (!w.recently_commanded[i]) ++sparse_moves;
-            // A separate synthetic point plant updates only after a claim.
-            // Delayed localization is supplied by the next observe() call.
-            w.positions[i]=target;
-        }
-        ++frames;
-        receipt={in.session,in.tick,in.count};
-        return true;
-    }
-    static bool end(void* p) noexcept {
-        auto& w=*static_cast<World*>(p);
-        assert(w.live); w.live=false; w.bridge.stop(); assert(!w.bridge.latest());
-        return true;
-    }
-};
-void exercise(std::size_t count,std::size_t budget,unsigned scenario) {
-    World world; world.budget=budget; world.scenario=scenario;
-    MatchAdapter adapter;
-    MatchProvider provider{adapter_version,required_capabilities,&world,
-                           World::begin,World::observe,World::deliver,World::end};
-    assert(adapter.start(provider,{count,budget,{}})==MatchStatus::ok);
-    for (unsigned tick=0;tick<256;++tick) assert(adapter.advance()==MatchStatus::ok);
-    assert(adapter.delivered_ticks()==256 && adapter.stop()==MatchStatus::ok);
-}
 }
 int main() {
     focused();
-    unsigned scenario=0;
-    for (std::size_t n:{1u,8u,32u,64u,128u})
-        for (std::size_t b:{std::size_t{1},std::max(std::size_t{1},n/4),n})
-            exercise(n,b,++scenario);
-    assert(frames==3840 && commands==74403 && moves==5450 && sparse_moves==698 &&
-           claims_rejected==5450 && arrivals==73324 && unavailable==3822 &&
-           terminal==0 && digest==UINT64_C(0x36e2a94ef6a407e2));
-    std::cout<<"PASS: "<<frames<<" integrated ticks, "<<commands<<" policy decisions, "
-             <<moves<<" claimed motions ("<<sparse_moves<<" without new decision), "
-             <<claims_rejected<<" duplicate claims rejected, "<<arrivals<<" arrival holds, "
-             <<unavailable<<" unavailable slots, "<<terminal<<" stall holds; digest="
-             <<std::hex<<digest<<std::dec<<"\nmotion_bridge_bytes="<<sizeof(MotionBridge)
+    motion_probe::Workspace workspace{};
+    assert(motion_probe::run(workspace));
+    const auto& c=workspace.counts;
+    std::cout<<"PASS: "<<c.frames<<" integrated ticks, "<<c.commands<<" policy decisions, "
+             <<c.moves<<" claimed motions ("<<c.sparse_moves<<" without new decision), "
+             <<c.claims_rejected<<" duplicate claims rejected, "<<c.arrivals<<" arrival holds, "
+             <<c.unavailable<<" unavailable slots, "<<c.terminal<<" stall holds; digest="
+             <<std::hex<<c.digest<<std::dec<<"\nmotion_bridge_bytes="<<sizeof(MotionBridge)
              <<" (host or emulator ABI)\n";
 }

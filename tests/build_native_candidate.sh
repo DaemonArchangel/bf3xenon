@@ -29,7 +29,7 @@ for n in crt1.o crti.o crtn.o; do
 done
 sha256sum "$sdk/app.lds" "$sdk/usr/lib/libxenon.a"
 cd "$out"
-for name in arch_probe arch_entry bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe route_field route_follow standalone_probe; do
+for name in arch_probe arch_entry bot_policy bot_scheduler synthetic_workload snapshot frame_pipeline diagnostic workload_probe route_field route_follow match_adapter goal_pool motion_bridge motion_probe standalone_probe; do
     xenon-g++ $flags $common -ffreestanding -fstack-usage -I"$src/include" \
         -c "$src/src/$name.cpp" -o "$name.o"
 done

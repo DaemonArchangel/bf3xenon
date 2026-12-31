@@ -114,7 +114,7 @@ def verify_symbols(path, entry):
     require(symbols.get("_start") == entry, "CRT _start/entry mismatch")
     for name in ("main", "bx_probe_entry", "bx_workload_entry"):
         require(name in symbols, f"missing required symbol {name}")
-    for fragment in ("standalone3run", "RouteFollower7advance"):
+    for fragment in ("standalone3run", "RouteFollower7advance", "motion_probe3run", "MatchAdapter7advance", "MotionBridge7advance", "GoalPool4step"):
         require(any(fragment in name for name in symbols), f"missing {fragment}")
 
 

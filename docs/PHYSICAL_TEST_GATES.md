@@ -12,7 +12,7 @@ these tests.
 | Gate | Prerequisite | Evidence to keep | Stop condition |
 | --- | --- | --- | --- |
 | H0 Original probe packaging | Verified compatible native homebrew launcher, original probe, artifact identity | Exact build/commit, checksums, independent static link and dependency receipts | No verified launcher or runnable package |
-| H1 Original independent probe | Owner approval and H0 | Raw BXA/BXP report; return code; architecture and ABI fields; exact clean/fault digests; guard/bounds results | Startup, ABI or report failure; do not continue into any title |
+| H1 Original independent probe | Owner approval and H0 | Raw BXH2 report (BXA/BXP/BXN/BXM); return code; architecture and ABI fields; exact clean/fault and motion digests; guard/bounds results | Startup, ABI or report failure; do not continue into any title |
 | H2 Native standalone profile | H1 | Per-stage timings, CPU and memory observations, repetitions/variance, clean/fault outcomes | Unstable results or resource/cleanup failures |
 | I0 Actual provider evidence | Documented, permission-compatible interfaces and owner approval | Interface version, local authority and lifecycle semantics, provenance and independent readback contract | Missing interface/authorization or external service required |
 | I1 Local session admission | H1 and I0, verified provider integration package | Session start result, local-only authority evidence, stable roster identity, cleanup result, error stage | Session cannot be started locally, cleanup uncertain |
@@ -29,6 +29,12 @@ font-byte checks. H0 remains open: complete linked dependency notices,
 normal SDK lifecycle review and verify an existing compatible launcher
 before distributing or executing a package. The old callable ELFs remain
 invalid for deployment.
+
+M2k expands the bulk report to BXH2, including the complete original
+synthetic motion regression. See [M2k](../analysis/M2k-integrated-native-probe.md).
+Require version 2 for the new candidate; older BXH1 captures cannot establish
+motion workload consistency. The thirteen lines require at least 41 columns
+and 15 rows in the original display sink. No execution was attempted.
 
 Only H0 is a host preparation gate. H1/H2 need a runnable original probe
 and real console execution for authoritative native ABI/timing claims.
