@@ -304,8 +304,10 @@ M2k promotes the existing M3l integration regression into a shared, bounded,
 freestanding motion probe (15 sessions, 3,840 ticks, identical digest
 36e2a94ef6a407e2). BXH2 includes BXM1 in a 474-byte report; the strict
 decoder accepts BXH1 only as historical version 1 evidence. Host regression,
-report mutation tests and scheduler bench passed. The native build and symbol
-audit include the actual adapter, goal pool and motion bridge; no physical
+report mutation tests and scheduler bench passed. Source 70c6a75: all six CI
+jobs green; both PPC reports match, native compile/ELF/font/map audit passed.
+All archive member selections and allocated contributions match M2j exactly.
+The native build includes the real adapter, goal pool and motion bridge; no physical
 run or actual game provider. See analysis/M2k-integrated-native-probe.md.
 Continue native dependency review and seek documented actual provider
 interfaces. H0/I0 remain open. No physical execution before owner's approval.

@@ -50,7 +50,34 @@ The native compile workflow now copies/links the shared runner, adapter,
 goal pool and motion bridge and requires their actual symbols in the
 linked candidate, in addition to architecture/workload, entry, section
 conversion and original bitmap font checks. Static evidence is not a
-native runtime result. CI results for this change will be recorded separately.
+native runtime result. ## Verified CI result
+
+Source commit [70c6a75](https://github.com/DaemonArchangel/bf3xenon/commit/70c6a75a0a8ca8b9f90c635363cc3ec229bc8bc4):
+all six jobs passed ([core GCC/Clang/PPC32/PPC64](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53041309402),
+[pinned original workload compile](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53041309336),
+[native Free60 compile/static audit](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53041309332)).
+Both PowerPC Linux jobs decoded BXH2 and independently reported the exact M3l
+digest, 3,840 ticks and 5,450 claims. Standalone workspace sizes: PPC32 85,712
+bytes; PPC64 90,944 bytes. A separate local GCC build using NDEBUG,
+freestanding, no exceptions and no RTTI emitted a byte-identical host report.
+
+Native compile receipt: linked entry 0x80008f00, converted entry 0x8f00,
+single RWE load extent 389,632 bytes (static linked extent, not peak
+runtime memory). Entry/symbol/allocated-section conversion, original font
+bytes and link-map audit all passed.
+
+Linked SHA-256: `e390ac34946b3e95f2f054dadf5705fbd97c63defc1b246542b2711aba99a177`.
+Converted SHA-256: `b4938287afc923687c3f7e68cff7c1493adfbfe2f575f17d56a87293646f8e8b`.
+Link-map SHA-256: `73e98ee817b9f4afa98e1a38ef68ddeba14839e2dafe02dd2e05b9db1b84b954`.
+
+Compared the actual CI JSON link-map summaries with M2j
+(run 52874880729). All selected member lists and allocated member byte
+counts are identical across every archive: Free60 60 selected/25 allocated;
+libgcc 3/3; Newlib libc 72/55; libstdc++ and libm zero. The four additional
+direct objects are goal_pool, match_adapter, motion_bridge, and motion_probe;
+direct object count increased from 18 to 22. No additional linked archive
+dependencies were observed. H0 remains unresolved for the existing retained
+dependencies and lifecycle. No binary published.
 
 ## Remaining
 H0 (linked dependency provenance/notices, upstream lifecycle and compatible
