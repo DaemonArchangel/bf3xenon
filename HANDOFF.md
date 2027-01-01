@@ -321,7 +321,9 @@ a refreshed view/assignment; both claim APIs share the same ledger.
 2,304 exact projection cases, identity/refresh/fault tests and 169,672 neutral
 claims in the same integrated workload (5,450 movement claims; unchanged
 36e2a94ef6a407e2). Local test/test-json/bench and freestanding adapter
-object audit passed. Native runner now exercises both movement and neutral
+object audit passed. Source 65f98c8: all six CI jobs passed, both big-endian
+Linux workloads exactly matched local counts. Native ELF/font/map audit
+passed, archive selections and retained bytes identical to M2k. Native runner now exercises both movement and neutral
 projection; BXH2 wire schema unchanged, so exact candidate identity matters.
 See analysis/M3m-local-control.md. Continue H0 + I0; still no actual
 Frostbite observation/input mapping, engagement controller or game readback.
