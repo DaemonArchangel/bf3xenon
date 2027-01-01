@@ -37,6 +37,31 @@ struct MotionBatch {
     std::size_t count = 0;
     std::array<RoutedMotion, bot::max_agents> records{};
 };
+// A fresh externally observed planar forward vector. Components are in
+// [-coordinate_limit, coordinate_limit]; scale is irrelevant, (0,0) is
+// invalid when heading_known is true. A missing view is explicit, not a
+// cached heading. The provider owns the view/world convention.
+struct ViewSample {
+    // Bind the observation to the current bridge epoch when acquired. Do
+    // not restamp an old view after a restart, even if session/tick match.
+    std::uint64_t session = 0, epoch = 0, tick = UINT64_MAX;
+    ActorKey actor{};
+    bool heading_known = false;
+    Point forward{};
+    // Independently refreshed live assignment of the current navigation
+    // intent (empty if none), not a copy of the requested motion ticket.
+    GoalTicket goal{};
+};
+enum class ControlGate : std::uint8_t { invalid, neutral, missing_heading, changed_goal, stale_goal, moving };
+struct LocalControl {
+    std::uint64_t session = 0, epoch = 0, tick = UINT64_MAX;
+    ActorKey actor{};
+    ControlGate gate = ControlGate::invalid;
+    // Positive forward follows ViewSample::forward; positive lateral follows
+    // its +90 degree perpendicular. These are abstract normalized axes,
+    // NOT game-specific controller values or a view/aim command.
+    std::int16_t forward = 0, lateral = 0;
+};
 enum class BridgeStatus : std::uint8_t {
     ok, already_started, bad_request, not_active, bad_frame,
     bad_lifecycle, bad_command
@@ -68,7 +93,22 @@ public:
     bool claim(const GoalPool& pool, const RoutedMotion& record,
                std::uint64_t live_session, std::uint64_t live_tick,
                ActorKey live_actor, GoalTicket live_goal) noexcept;
+    // Latest-record-only projection, preserving max-axis magnitude under
+    // the abstract planar basis. A valid live actor receives either fresh
+    // movement or an explicit zero-axis request, including on loss of view,
+    // changed/retired goal, hold or expired policy. Invalid/retired actor identity
+    // returns false and clears out. This cannot deliver or release controls.
+    bool project_control(const GoalPool& pool, const RoutedMotion& record,
+                         const ViewSample& view, LocalControl& out) const noexcept;
+    // Recompute with independently refreshed live view/assignment at application time.
+    // The entire projected request must agree. Shares the exact same
+    // one-shot claim ledger as claim(), including for zero-axis requests.
+    // No retry after a successful claim; provider owns delivery/readback and
+    // cleanup/release for retired actors (never command generation zero).
+    bool claim_control(const GoalPool& pool, const RoutedMotion& record,
+                       const ViewSample& live_view, const LocalControl& control) noexcept;
 private:
+    std::size_t current_slot(const RoutedMotion& record) const noexcept;
     struct Agent {
         RouteFollower follower{};
         portable::ActorGeneration last_generation = 0;

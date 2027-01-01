@@ -311,3 +311,18 @@ The native build includes the real adapter, goal pool and motion bridge; no phys
 run or actual game provider. See analysis/M2k-integrated-native-probe.md.
 Continue native dependency review and seek documented actual provider
 interfaces. H0/I0 remain open. No physical execution before owner's approval.
+
+M3m: implemented original view-relative motion projection and once-only
+explicit neutral control for valid live actors. New ViewSample binds fresh
+heading/current assignment to session, epoch, tick and actor generation.
+LocalControl is abstract planar forward/lateral, not an engine ABI.
+Projection checks the actual published record, and claim recomputes using
+a refreshed view/assignment; both claim APIs share the same ledger.
+2,304 exact projection cases, identity/refresh/fault tests and 169,672 neutral
+claims in the same integrated workload (5,450 movement claims; unchanged
+36e2a94ef6a407e2). Local test/test-json/bench and freestanding adapter
+object audit passed. Native runner now exercises both movement and neutral
+projection; BXH2 wire schema unchanged, so exact candidate identity matters.
+See analysis/M3m-local-control.md. Continue H0 + I0; still no actual
+Frostbite observation/input mapping, engagement controller or game readback.
+Do not execute on hardware before owner approval.

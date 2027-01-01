@@ -165,6 +165,16 @@ title-specific integration claims.
   5,450 movement claims including 698 without a new policy decision.
   No concrete game provider, actual input conversion or effect readback.
   Native candidate CI now retains bounded linker-map text for H0 review.
+- M3m (local validation passed): [view-relative movement and neutral control](../analysis/M3m-local-control.md).
+  Project fresh world direction into an independently supplied planar view
+  basis; require current session/epoch/tick/actor and live goal assignment.
+  Explicit zero-axis requests for valid live actors when movement is not
+  authorized; shared once-only claim ledger including the old motion API.
+  2,304 exact projection vectors and 169,672 neutral-control claims in
+  the integrated standalone workload. No title input conversion, aim,
+  firing, delivery, cleanup implementation or physical readback yet.
+  Continue independent control/perception work only where useful, alongside
+  the H0 and documented actual offline provider evidence gates.
   Prioritize actual console interface evidence and native CI.
   [Portability follow-up](../analysis/M3l-portability-followup.md): GCC/Clang/
   PPC32 and native compile passed; PPC64 failure at valid configuration

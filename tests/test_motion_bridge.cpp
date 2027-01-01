@@ -194,16 +194,194 @@ void focused() {
     bad_roster.stop();
 }
 
+// An independent rational-interval oracle checks exact truncation without
+// reusing the projection's integer division or helper.
+std::uint64_t magnitude(std::int64_t n) { return static_cast<std::uint64_t>(n<0?-n:n); }
+void check_quotient(std::int16_t value,std::int64_t numerator,std::uint64_t denominator) {
+    assert(denominator && (!value || (value<0)==(numerator<0)));
+    const auto lower=magnitude(value)*denominator;
+    assert(lower<=magnitude(numerator) && magnitude(numerator)-lower<denominator);
+}
+
+void view_projection() {
+    constexpr std::int32_t components[]={-32767,-103,-1,0,1,103,32767};
+    constexpr Edge link[]={{0,1,1}};
+    unsigned projections=0;
+    for (auto x:components) for (auto y:components) {
+        if (!x && !y) continue;
+        const Point geometry[]={{0,0},{x,y}};
+        GoalPool pool;
+        assert(pool.configure(2,geometry,link,1));
+        const auto goal=pool.request(1).ticket;
+        assert(pool.step(2).status==PoolStepStatus::complete);
+        MotionBridge bridge;
+        Roster roster{}; roster.session=71; roster.count=1; roster.ids[0]=42;
+        assert(bridge.start(roster,1,{0,1,3})==BridgeStatus::ok);
+        NavigationFrame frame{}; frame.session=71; frame.tick=0; frame.count=1;
+        frame.samples[0]={42,1,true,0,geometry[0],{},{},goal};
+        CommandBatch commands{}; commands.session=71; commands.count=1;
+        commands.commands[0]={42,1,bot::Intent::advance_objective};
+        assert(bridge.advance(pool,commands,frame)==BridgeStatus::ok);
+        const auto record=bridge.latest()->records[0];
+        assert(record.gate==MotionGate::follow && record.movement.status==FollowStatus::moving);
+        const auto wx=record.movement.axis_x, wy=record.movement.axis_y;
+        assert(std::max(magnitude(wx),magnitude(wy))==axis_full);
+        for (auto fx:components) for (auto fy:components) {
+            if (!fx && !fy) continue;
+            const ViewSample view{71,record.epoch,0,{42,1},true,{fx,fy},goal};
+            LocalControl c{};
+            assert(bridge.project_control(pool,record,view,c));
+            assert(c.gate==ControlGate::moving && c.session==71 && c.epoch==record.epoch &&
+                   c.tick==0 && c.actor.slot==42 && c.actor.generation==1);
+            const std::int64_t dot=std::int64_t(wx)*fx+std::int64_t(wy)*fy;
+            const std::int64_t cross=std::int64_t(wy)*fx-std::int64_t(wx)*fy;
+            const auto denom=std::max(magnitude(dot),magnitude(cross));
+            check_quotient(c.forward,dot*axis_full,denom);
+            check_quotient(c.lateral,cross*axis_full,denom);
+            assert(std::max(magnitude(c.forward),magnitude(c.lateral))==axis_full);
+            ++projections;
+        }
+    }
+    assert(projections==2304);
+    Fixture f; f.ready(); f.cmd(0,bot::Intent::advance_objective);
+    const auto moving_record=f.step().records[0];
+    ViewSample view{moving_record.session,moving_record.epoch,moving_record.tick,moving_record.actor,true,{1,2},f.objective};
+    LocalControl c{}, scaled{}, invalid{};
+    assert(f.bridge.project_control(f.pool,moving_record,view,c));
+    auto v=view; v.forward={16383,32766};
+    assert(f.bridge.project_control(f.pool,moving_record,v,scaled));
+    assert(c.forward==scaled.forward && c.lateral==scaled.lateral);
+    // Current assignment and orientation, not the earlier projection, decide.
+    v=view; v.forward={0,1}; assert(!f.bridge.claim_control(f.pool,moving_record,v,c));
+    v=view; v.goal=f.cover; assert(!f.bridge.claim_control(f.pool,moving_record,v,c));
+    assert(f.bridge.project_control(f.pool,moving_record,v,scaled));
+    assert(scaled.gate==ControlGate::changed_goal && !scaled.forward && !scaled.lateral);
+    v=view; v.heading_known=false; assert(!f.bridge.claim_control(f.pool,moving_record,v,c));
+    assert(f.bridge.project_control(f.pool,moving_record,v,scaled));
+    assert(scaled.gate==ControlGate::missing_heading && !scaled.forward && !scaled.lateral);
+    // Identity, malformed view, unknown generation, out-of-range and zero
+    // claimed heading: reject, clear out, leave legitimate claim available.
+    for (unsigned k=0;k<10;++k) {
+        v=view;
+        switch(k) {
+            case 0: ++v.session; break;
+            case 1: ++v.tick; break;
+            case 2: ++v.actor.slot; break;
+            case 3: ++v.actor.generation; break;
+            case 4: v.actor.generation=0; break;
+            case 5: v.actor.generation=UINT32_MAX; break;
+            case 6: v.forward={0,0}; break;
+            case 7: v.forward={INT32_MAX,0}; break;
+            case 8: v.forward={0,INT32_MIN}; break;
+            case 9: ++v.epoch; break;
+        }
+        invalid=c;
+        assert(!f.bridge.project_control(f.pool,moving_record,v,invalid));
+        assert(invalid.gate==ControlGate::invalid && !invalid.forward && !invalid.lateral);
+        assert(!f.bridge.claim_control(f.pool,moving_record,v,c));
+    }
+    for (unsigned k=0;k<8;++k) {
+        auto changed=c;
+        switch(k) {
+            case 0: ++changed.epoch; break;
+            case 1: ++changed.session; break;
+            case 2: ++changed.tick; break;
+            case 3: ++changed.actor.slot; break;
+            case 4: ++changed.actor.generation; break;
+            case 5: changed.gate=ControlGate::neutral; break;
+            case 6: changed.forward=0; break;
+            case 7: changed.lateral=0; break;
+        }
+        assert(!f.bridge.claim_control(f.pool,moving_record,view,changed));
+    }
+    auto forged=moving_record; forged.movement.axis_x=1;
+    assert(!f.bridge.project_control(f.pool,forged,view,invalid));
+    assert(!f.bridge.claim_control(f.pool,forged,view,c));
+
+    assert(f.bridge.claim_control(f.pool,moving_record,view,c));
+    assert(!f.bridge.claim_control(f.pool,moving_record,view,c));
+    assert(!f.bridge.claim(f.pool,moving_record,c.session,c.tick,c.actor,f.objective));
+    // The old claim API and the projected API share a ledger in both directions.
+    const auto next=f.step().records[0];
+    view.tick=next.tick;
+    assert(f.bridge.project_control(f.pool,next,view,c));
+    claim_once(f,next); assert(!f.bridge.claim_control(f.pool,next,view,c));
+    assert(!f.bridge.project_control(f.pool,moving_record,view,invalid));
+    // Goal is retired after projection; movement is rejected, an explicit
+    // zero can be recomputed and claimed exactly once.
+    const auto retired=f.step().records[0]; view.tick=retired.tick;
+    assert(f.bridge.project_control(f.pool,retired,view,c) && c.gate==ControlGate::moving);
+    assert(f.pool.release(f.objective));
+    assert(!f.bridge.claim_control(f.pool,retired,view,c));
+    assert(f.bridge.project_control(f.pool,retired,view,c));
+    assert(c.gate==ControlGate::stale_goal && !c.forward && !c.lateral);
+    assert(f.bridge.claim_control(f.pool,retired,view,c));
+    assert(!f.bridge.claim_control(f.pool,retired,view,c));
+
+    // Hold/expired/undecided yield fresh zero; an unavailable slot is not
+    // an actor and must never be addressed, even with zero axes.
+    f.cmd(0,bot::Intent::hold);
+    const auto hold=f.step().records[0]; view.tick=hold.tick;
+    assert(f.bridge.project_control(f.pool,hold,view,c) && c.gate==ControlGate::neutral);
+    assert(f.bridge.claim_control(f.pool,hold,view,c));
+    f.frame.samples[0].generation=0;
+    const auto absent=f.step().records[0]; view.tick=absent.tick; view.actor.generation=0;
+    assert(!f.bridge.project_control(f.pool,absent,view,c));
+    assert(!f.bridge.claim_control(f.pool,absent,view,c));
+
+    f.frame.samples[0].generation=2;
+    const auto replacement=f.step().records[0]; view.tick=replacement.tick;
+    view.actor.generation=1;
+    assert(!f.bridge.project_control(f.pool,replacement,view,c));
+    view.actor.generation=2;
+    assert(f.bridge.project_control(f.pool,replacement,view,c) && c.gate==ControlGate::neutral);
+    f.bridge.stop();
+    assert(!f.bridge.claim_control(f.pool,replacement,view,c));
+    assert(!f.bridge.project_control(f.pool,replacement,view,c));
+    // A restart can reuse numeric session/tick/actor but not epoch.
+    assert(f.bridge.start(f.roster,3)==BridgeStatus::ok);
+    f.frame.tick=f.batch.tick=0; f.frame.samples[0].generation=1;
+    f.cmd(0,bot::Intent::move_to_cover);
+    const auto fresh=f.step().records[0]; view={fresh.session,fresh.epoch,fresh.tick,fresh.actor,true,{1,0},f.cover};
+    assert(f.bridge.project_control(f.pool,fresh,view,c));
+    f.bridge.stop(); assert(f.bridge.start(f.roster,3)==BridgeStatus::ok);
+    f.frame.tick=f.batch.tick=0;
+    f.cmd(0,bot::Intent::move_to_cover);
+    const auto restarted=f.step().records[0];
+    assert(!f.bridge.claim_control(f.pool,fresh,view,c));
+    assert(!f.bridge.claim_control(f.pool,restarted,view,c));
+    assert(!f.bridge.project_control(f.pool,restarted,view,c)); // old epoch, even with current record
+    view.epoch=restarted.epoch;
+    assert(f.bridge.project_control(f.pool,restarted,view,c));
+    assert(f.bridge.claim_control(f.pool,restarted,view,c));
+    Fixture missing; missing.ready(); missing.cmd(0,bot::Intent::advance_objective);
+    const auto no_view=missing.step().records[0];
+    view={no_view.session,no_view.epoch,no_view.tick,no_view.actor,false,{INT32_MAX,INT32_MIN},missing.objective};
+    assert(missing.bridge.project_control(missing.pool,no_view,view,c) &&
+           c.gate==ControlGate::missing_heading && !c.forward && !c.lateral);
+    assert(missing.bridge.claim_control(missing.pool,no_view,view,c));
+    view.heading_known=true; view.forward={1,0};
+    assert(missing.bridge.project_control(missing.pool,no_view,view,c) && c.gate==ControlGate::moving);
+    assert(!missing.bridge.claim_control(missing.pool,no_view,view,c));
+    const auto wrong_assignment=missing.step().records[0];
+    view.tick=wrong_assignment.tick; view.goal=missing.cover;
+    assert(missing.bridge.project_control(missing.pool,wrong_assignment,view,c) &&
+           c.gate==ControlGate::changed_goal && !c.forward && !c.lateral);
+    assert(missing.bridge.claim_control(missing.pool,wrong_assignment,view,c));
+    std::cout<<"PASS: "<<projections<<" exact view projections, heading/assignment refresh, neutral, identity and cross-claim gates\n";
+}
+
 }
 int main() {
     focused();
+    view_projection();
     motion_probe::Workspace workspace{};
     assert(motion_probe::run(workspace));
     const auto& c=workspace.counts;
     std::cout<<"PASS: "<<c.frames<<" integrated ticks, "<<c.commands<<" policy decisions, "
              <<c.moves<<" claimed motions ("<<c.sparse_moves<<" without new decision), "
              <<c.claims_rejected<<" duplicate claims rejected, "<<c.arrivals<<" arrival holds, "
-             <<c.unavailable<<" unavailable slots, "<<c.terminal<<" stall holds; digest="
+             <<c.unavailable<<" unavailable slots, "<<c.terminal<<" stall holds, "<<c.neutral_controls<<" neutral control claims; digest="
              <<std::hex<<c.digest<<std::dec<<"\nmotion_bridge_bytes="<<sizeof(MotionBridge)
              <<" (host or emulator ABI)\n";
 }

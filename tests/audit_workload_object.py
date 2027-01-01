@@ -53,7 +53,8 @@ def audit(path, machine, stack_dir, adapter=False):
                          "GoalPool9configure", "GoalPool7request",
                          "GoalPool7release", "GoalPool4step", "GoalPool10ready_plan",
                          "MotionBridge5start", "MotionBridge7advance",
-                         "MotionBridge4stop", "MotionBridge5claim"):
+                         "MotionBridge4stop", "MotionBridge5claim",
+                         "MotionBridge15project_control", "MotionBridge13claim_control"):
             assert any(required in name for name in exports), required
     unknown = sorted(name for name in unresolved
                      if name not in MEMORY and not COMPILER.fullmatch(name))

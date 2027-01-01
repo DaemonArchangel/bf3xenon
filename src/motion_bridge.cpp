@@ -22,6 +22,18 @@ GoalTicket destination(bot::Intent intent, const NavigationSample& s) noexcept {
         default: return {};
     }
 }
+// Max two bounded axis products, then one further bounded magnitude.
+static_assert(2 * std::int64_t{coordinate_limit} * axis_full * axis_full <= INT64_MAX);
+std::int64_t abs64(std::int64_t n) noexcept { return n < 0 ? -n : n; }
+std::int64_t max_abs(std::int64_t x, std::int64_t y) noexcept {
+    const auto a=abs64(x), b=abs64(y);
+    return a>b?a:b;
+}
+bool control_equal(const LocalControl& a,const LocalControl& b) noexcept {
+    return a.session==b.session && a.epoch==b.epoch && a.tick==b.tick &&
+           actor_equal(a.actor,b.actor) && a.gate==b.gate &&
+           a.forward==b.forward && a.lateral==b.lateral;
+}
 bool movement_equal(const MotionIntent& a, const MotionIntent& b) noexcept {
     return a.status == b.status && a.target == b.target &&
            a.axis_x == b.axis_x && a.axis_y == b.axis_y &&
@@ -219,24 +231,78 @@ void MotionBridge::update_agent(const GoalPool& pool, std::size_t index,
     }
 }
 
-bool MotionBridge::claim(const GoalPool& pool, const RoutedMotion& record,
-                         std::uint64_t live_session, std::uint64_t live_tick,
-                         ActorKey live_actor, GoalTicket live_goal) noexcept {
-    if (!published_ || live_session != roster_.session || live_session != record.session ||
-        live_tick != record.tick || record.epoch != epoch_ ||
-        !actor_equal(live_actor,record.actor) || !same_ticket(live_goal,record.ticket) ||
-        record.gate != MotionGate::follow ||
-        record.movement.status != FollowStatus::moving) return false;
+std::size_t MotionBridge::current_slot(const RoutedMotion& record) const noexcept {
+    if (!published_ || record.session != roster_.session || record.epoch != epoch_)
+        return roster_.count;
     const auto i = find(record.actor.slot);
-    if (i == roster_.count || claimed_[i]) return false;
+    if (i == roster_.count) return i;
     const auto& current = output_.records[i];
     if (current.session != record.session || current.epoch != record.epoch ||
         current.tick != record.tick || !actor_equal(current.actor,record.actor) ||
         current.gate != record.gate || current.intent != record.intent ||
         !same_ticket(current.ticket,record.ticket) ||
-        !movement_equal(current.movement,record.movement) || !pool.ready_plan(record.ticket))
-        return false;
+        !movement_equal(current.movement,record.movement)) return roster_.count;
+    return i;
+}
+
+bool MotionBridge::claim(const GoalPool& pool, const RoutedMotion& record,
+                         std::uint64_t live_session, std::uint64_t live_tick,
+                         ActorKey live_actor, GoalTicket live_goal) noexcept {
+    if (live_session != record.session || live_tick != record.tick ||
+        !actor_equal(live_actor,record.actor) || !same_ticket(live_goal,record.ticket) ||
+        record.gate != MotionGate::follow ||
+        record.movement.status != FollowStatus::moving) return false;
+    const auto i = current_slot(record);
+    if (i == roster_.count || claimed_[i] || !pool.ready_plan(record.ticket)) return false;
     claimed_[i] = true;
+    return true;
+}
+
+bool MotionBridge::project_control(const GoalPool& pool, const RoutedMotion& record,
+                                   const ViewSample& view, LocalControl& out) const noexcept {
+    out = LocalControl{};
+    const auto i = current_slot(record);
+    if (i == roster_.count || !record.actor.generation ||
+        view.session != record.session || view.epoch != record.epoch || view.tick != record.tick ||
+        !actor_equal(view.actor,record.actor)) return false;
+    if (view.heading_known &&
+        (view.forward.x < -coordinate_limit || view.forward.x > coordinate_limit ||
+         view.forward.y < -coordinate_limit || view.forward.y > coordinate_limit ||
+         (!view.forward.x && !view.forward.y))) return false;
+
+    LocalControl result{};
+    result.session=record.session; result.epoch=record.epoch; result.tick=record.tick;
+    result.actor=record.actor; result.gate=ControlGate::neutral;
+    if (record.gate == MotionGate::follow && record.movement.status == FollowStatus::moving) {
+        if (!same_ticket(view.goal,record.ticket)) result.gate=ControlGate::changed_goal;
+        else if (!pool.ready_plan(record.ticket)) result.gate=ControlGate::stale_goal;
+        else if (!view.heading_known) result.gate=ControlGate::missing_heading;
+        else {
+            // Exact integer dot and perpendicular dot. L-infinity scaling
+            // retains the requested max-axis magnitude, independently of
+            // heading-vector scale. Bounded products fit in signed int64;
+            // division truncates toward zero on every supported ABI.
+            const std::int64_t x=record.movement.axis_x, y=record.movement.axis_y;
+            const std::int64_t fx=view.forward.x, fy=view.forward.y;
+            const auto f=x*fx+y*fy, l=y*fx-x*fy;
+            const auto magnitude=max_abs(x,y), denominator=max_abs(f,l);
+            if (!magnitude || magnitude>axis_full || !denominator) return false;
+            result.forward=static_cast<std::int16_t>(f*magnitude/denominator);
+            result.lateral=static_cast<std::int16_t>(l*magnitude/denominator);
+            result.gate=ControlGate::moving;
+        }
+    }
+    out=result;
+    return true;
+}
+
+bool MotionBridge::claim_control(const GoalPool& pool, const RoutedMotion& record,
+                                 const ViewSample& live_view, const LocalControl& control) noexcept {
+    const auto i=current_slot(record);
+    if (i==roster_.count || claimed_[i]) return false;
+    LocalControl current{};
+    if (!project_control(pool,record,live_view,current) || !control_equal(control,current)) return false;
+    claimed_[i]=true;
     return true;
 }
 }

@@ -86,10 +86,32 @@ bool Workspace::deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt)
         mix(w.counts,static_cast<unsigned>(rec.intent)); mix(w.counts,rec.movement.target);
         mix(w.counts,static_cast<std::uint16_t>(rec.movement.axis_x));
         mix(w.counts,static_cast<std::uint16_t>(rec.movement.axis_y));
+        // Generate a fresh abstract facing vector independently of routing.
+        // Cardinal headings permit a direct sign/permutation oracle.
+        constexpr Point headings[]={{1,0},{0,1},{-1,0},{0,-1}};
+        const unsigned heading=(in.tick+i)%4;
+        const auto assignment=w.has[i] && w.intents[i]==bot::Intent::move_to_cover?sample.cover:
+            w.has[i] && w.intents[i]==bot::Intent::resupply?sample.supply:
+            w.has[i] && w.intents[i]==bot::Intent::advance_objective?sample.objective:GoalTicket{};
+        const ViewSample view{in.session,rec.epoch,in.tick,{sample.id,sample.generation},true,headings[heading],assignment};
+        LocalControl control{};
         if (!sample.generation) {
-            if (!(rec.gate==MotionGate::unavailable && !rec.movement.axis_x && !rec.movement.axis_y)) return false;
+            if (w.bridge.project_control(w.pool,rec,view,control) ||
+                w.bridge.claim_control(w.pool,rec,view,control) ||
+                control.gate!=ControlGate::invalid || control.forward || control.lateral ||
+                !(rec.gate==MotionGate::unavailable && !rec.movement.axis_x && !rec.movement.axis_y)) return false;
             ++w.counts.unavailable;
             continue;
+        }
+        if (!w.bridge.project_control(w.pool,rec,view,control) ||
+            control.session!=in.session || control.epoch!=rec.epoch || control.tick!=in.tick ||
+            control.actor.slot!=sample.id || control.actor.generation!=sample.generation) return false;
+        const bool moving_now=rec.gate==MotionGate::follow && rec.movement.status==FollowStatus::moving;
+        if (!moving_now) {
+            if (control.gate!=ControlGate::neutral || control.forward || control.lateral ||
+                !w.bridge.claim_control(w.pool,rec,view,control) ||
+                w.bridge.claim_control(w.pool,rec,view,control)) return false;
+            ++w.counts.neutral_controls;
         }
         if (!w.has[i]) {
             if (!(rec.gate==MotionGate::undecided && !rec.movement.axis_x && !rec.movement.axis_y)) return false;
@@ -114,8 +136,13 @@ bool Workspace::deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt)
         if (!(connected)) return false;
         if (!(rec.movement.axis_x==(points[target].x>sample.position.x?axis_full:-axis_full))) return false;
         if (rec.movement.axis_y) return false;
-        if (!(w.bridge.claim(w.pool,rec,in.session,in.tick,{sample.id,sample.generation},expected))) return false;
-        if (w.bridge.claim(w.pool,rec,in.session,in.tick,{sample.id,sample.generation},expected)) return false;
+        const auto x=rec.movement.axis_x;
+        const std::int16_t expected_forward=heading==0?x:heading==2?-x:0;
+        const std::int16_t expected_lateral=heading==1?-x:heading==3?x:0;
+        if (control.gate!=ControlGate::moving || control.forward!=expected_forward ||
+            control.lateral!=expected_lateral || !w.bridge.claim_control(w.pool,rec,view,control) ||
+            w.bridge.claim_control(w.pool,rec,view,control) ||
+            w.bridge.claim(w.pool,rec,in.session,in.tick,{sample.id,sample.generation},expected)) return false;
         ++w.counts.claims_rejected; ++w.counts.moves;
         if (!w.recently_commanded[i]) ++w.counts.sparse_moves;
         // A separate synthetic point plant updates only after a claim.
@@ -163,7 +190,7 @@ bool run(Workspace& w) noexcept {
     const auto& c=w.counts;
     return c.sessions==15 && c.frames==3840 && c.commands==74403 && c.moves==5450 &&
            c.sparse_moves==698 && c.claims_rejected==5450 && c.arrivals==73324 &&
-           c.unavailable==3822 && c.terminal==0 && c.digest==UINT64_C(0x36e2a94ef6a407e2);
+           c.unavailable==3822 && c.terminal==0 && c.neutral_controls==169672 && c.digest==UINT64_C(0x36e2a94ef6a407e2);
 }
 void encode(const Counts& c,std::uint8_t (&out)[report_bytes]) noexcept {
     out[0]='B'; out[1]='X'; out[2]='M'; out[3]='1';
