@@ -28,8 +28,8 @@ int main(int argc,char** argv) {
     assert(run(workspace,nullptr,nullptr)==Status::invalid_sink);
     assert(run(workspace,collect,&report)==Status::ok);
     assert(report.lines==15 && report.used==556 && report.used<report.storage.size());
-    assert(std::memcmp(report.storage.data(),"BXH3 BEGIN\n",11)==0);
-    assert(std::memcmp(report.storage.data()+report.used-12,"BXH3 END 00\n",12)==0);
+    assert(std::memcmp(report.storage.data(),"BXH4 BEGIN\n",11)==0);
+    assert(std::memcmp(report.storage.data()+report.used-12,"BXH4 END 00\n",12)==0);
     assert(run(workspace,collect,&again)==Status::ok && equal(report,again));
     // Abort on every possible line failure, including terminal receipt.
     for (std::size_t i=0;i<report.lines;++i) {
@@ -43,7 +43,7 @@ int main(int argc,char** argv) {
     assert(run(workspace,collect,&fault)==Status::motion_failed);
     assert(fault.lines==10 && fault.used==351);
     assert(!std::memcmp(fault.storage.data(),report.storage.data(),fault.used-12));
-    assert(!std::memcmp(fault.storage.data()+fault.used-12,"BXH3 END 06\n",12));
+    assert(!std::memcmp(fault.storage.data()+fault.used-12,"BXH4 END 06\n",12));
     workspace.motion.live=false;
     Buffer recovered{};
     assert(run(workspace,collect,&recovered)==Status::ok && equal(report,recovered));
@@ -52,7 +52,7 @@ int main(int argc,char** argv) {
         return 0;
     }
     assert(argc==1);
-    std::printf("PASS: standalone BXH3, %zu lines, %zu bytes; repeatable report, %zu sink failures, guarded architecture and integrated workload, navigation, integrated motion and engagement\n",
+    std::printf("PASS: standalone BXH4, %zu lines, %zu bytes; repeatable report, %zu sink failures, guarded architecture and integrated workload, navigation, integrated motion and engagement\n",
                 report.lines,report.used,report.lines);
     std::printf("standalone_workspace_bytes=%zu (host or Linux PowerPC ABI; not native console measurement)\n",sizeof(Workspace));
 }

@@ -46,6 +46,24 @@ bool control_equal(const LocalControl& a,const LocalControl& b) noexcept {
            actor_equal(a.target,b.target) && a.look_yaw==b.look_yaw &&
            a.look_pitch==b.look_pitch && a.activate==b.activate;
 }
+bool valid_target_key(ActorKey target,ActorKey actor) noexcept {
+    return target.slot && target.generation &&
+           target.generation!=portable::actor_generation_missing && target.slot!=actor.slot;
+}
+bool valid_aim(const EngagementSample& target) noexcept {
+    return target.yaw_error >= -axis_full && target.yaw_error <= axis_full &&
+           target.pitch_error >= -axis_full && target.pitch_error <= axis_full;
+}
+bool preferred(const TargetCandidate& a,const TargetCandidate& b) noexcept {
+    const auto& x=a.observation; const auto& y=b.observation;
+    if (x.aim_known!=y.aim_known) return x.aim_known;
+    if (a.range_cost!=b.range_cost) return a.range_cost<b.range_cost;
+    if (x.aim_known) {
+        const auto ax=max_abs(x.yaw_error,x.pitch_error), ay=max_abs(y.yaw_error,y.pitch_error);
+        if (ax!=ay) return ax<ay;
+    }
+    return x.target.slot<y.target.slot;
+}
 bool movement_equal(const MotionIntent& a, const MotionIntent& b) noexcept {
     return a.status == b.status && a.target == b.target &&
            a.axis_x == b.axis_x && a.axis_y == b.axis_y &&
@@ -311,9 +329,7 @@ bool MotionBridge::project_control(const GoalPool& pool, const RoutedMotion& rec
         if (!target.target.slot && !target.target.generation) {
             result.gate=ControlGate::target_missing;
         } else {
-            if (!target.target.slot || !target.target.generation ||
-                target.target.generation==portable::actor_generation_missing ||
-                target.target.slot==record.actor.slot) return false;
+            if (!valid_target_key(target.target,record.actor)) return false;
             // Controlled roster targets must agree with this tick's full actor
             // frame. External targets rely on independent provider observation.
             const auto j=find(target.target.slot);
@@ -325,8 +341,7 @@ bool MotionBridge::project_control(const GoalPool& pool, const RoutedMotion& rec
                 if (!target.aim_known) {
                     result.gate=ControlGate::aim_missing;
                 } else {
-                    if (target.yaw_error < -axis_full || target.yaw_error > axis_full ||
-                        target.pitch_error < -axis_full || target.pitch_error > axis_full) return false;
+                    if (!valid_aim(target)) return false;
                     result.look_yaw=look_axis(target.yaw_error,engagement_);
                     result.look_pitch=look_axis(target.pitch_error,engagement_);
                     if (result.look_yaw || result.look_pitch) result.gate=ControlGate::aiming;
@@ -352,4 +367,62 @@ bool MotionBridge::claim_control(const GoalPool& pool, const RoutedMotion& recor
     claimed_[i]=true;
     return true;
 }
+bool MotionBridge::select_target(const RoutedMotion& record, const PerceptionFrame& perception,
+                                 EngagementSample& out) const noexcept {
+    out=EngagementSample{};
+    const auto slot=current_slot(record);
+    if (slot==roster_.count || !record.actor.generation ||
+        perception.session!=record.session || perception.epoch!=record.epoch ||
+        perception.tick!=record.tick || !actor_equal(perception.actor,record.actor) ||
+        perception.count>max_targets || (perception.count && !perception.candidates)) return false;
+    // A sorted byte-index scratch list detects duplicate slots even among
+    // hidden/stale candidates. Binary insertion bounds comparisons, and
+    // shifts only bytes; no heap or mutation of caller-owned observations.
+    static_assert(max_targets <= UINT8_MAX);
+    std::array<std::uint8_t,max_targets> order{};
+    const TargetCandidate* best=nullptr;
+    const bool authorized=record.gate==MotionGate::non_navigation && record.intent==bot::Intent::engage;
+    for (std::size_t i=0;i<perception.count;++i) {
+        const auto& c=perception.candidates[i];
+        const auto& o=c.observation;
+        if (!valid_target_key(o.target,record.actor)) return false;
+        std::size_t lo=0,hi=i;
+        while (lo<hi) {
+            const auto mid=lo+(hi-lo)/2;
+            if (perception.candidates[order[mid]].observation.target.slot<o.target.slot) lo=mid+1;
+            else hi=mid;
+        }
+        if (lo<i && perception.candidates[order[lo]].observation.target.slot==o.target.slot) return false;
+        for (std::size_t j=i;j>lo;--j) order[j]=order[j-1];
+        order[lo]=static_cast<std::uint8_t>(i);
+
+        if (!o.visible || !o.eligible) continue;
+        if (o.aim_known && !valid_aim(o)) return false;
+        const auto target_slot=find(o.target.slot);
+        if (target_slot!=roster_.count && !actor_equal(output_.records[target_slot].actor,o.target)) continue;
+        if (authorized && (!best || preferred(c,*best))) best=&c;
+    }
+    if (best) out=best->observation;
+    return true;
+}
+
+bool MotionBridge::project_perception(const GoalPool& pool, const RoutedMotion& record,
+                                       const ViewSample& view, const PerceptionFrame& perception,
+                                       LocalControl& out) const noexcept {
+    out=LocalControl{};
+    ViewSample selected=view;
+    if (!select_target(record,perception,selected.engagement)) return false;
+    return project_control(pool,record,selected,out);
+}
+
+bool MotionBridge::claim_perception(const GoalPool& pool, const RoutedMotion& record,
+                                     const ViewSample& live_view, const PerceptionFrame& live_perception,
+                                     const LocalControl& control) noexcept {
+    const auto i=current_slot(record);
+    if (i==roster_.count || claimed_[i]) return false;
+    ViewSample selected=live_view;
+    if (!select_target(record,live_perception,selected.engagement)) return false;
+    return claim_control(pool,record,selected,control);
+}
+
 }

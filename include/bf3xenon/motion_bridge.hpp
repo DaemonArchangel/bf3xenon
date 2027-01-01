@@ -37,8 +37,8 @@ struct MotionBatch {
     std::size_t count = 0;
     std::array<RoutedMotion, bot::max_agents> records{};
 };
-// Original game-independent engagement observation. The provider selects the
-// target and determines visibility, opponent eligibility and actor readiness.
+// Original game-independent engagement observation. The provider determines
+// identity, visibility, opponent eligibility and actor readiness.
 // Relative view error is supplied in normalized abstract units, not a game
 // angle, geometry or input ABI. No target search/tracking state is retained.
 // An empty key means no target; partial/missing-generation or self keys are
@@ -48,6 +48,24 @@ struct EngagementSample {
     ActorKey target{};
     bool visible = false, eligible = false, aim_known = false, action_ready = false;
     std::int32_t yaw_error = 0, pitch_error = 0;
+};
+// Borrowed, complete list of candidate observations for one current actor.
+// Externally supplied rank cost: smaller is preferred, in abstract units.
+// Keys must be nonempty, unique by slot and not self. No memory access beyond
+// count; caller owns the array and keeps it alive and unchanged for the
+// synchronous call. Output must not alias the candidate array.
+// A provider must report a bounded reconciled list rather than silently
+// truncating it; an empty list explicitly means no candidates.
+inline constexpr std::size_t max_targets = 128;
+struct TargetCandidate {
+    EngagementSample observation{};
+    std::uint16_t range_cost = 0;
+};
+struct PerceptionFrame {
+    std::uint64_t session = 0, epoch = 0, tick = UINT64_MAX;
+    ActorKey actor{};
+    std::size_t count = 0;
+    const TargetCandidate* candidates = nullptr;
 };
 // Synthetic defaults, not calibrated game controller values. The controller
 // emits no look correction inside the inclusive deadband; beyond it the
@@ -141,6 +159,25 @@ public:
     // cleanup/release for retired actors (never command generation zero).
     bool claim_control(const GoalPool& pool, const RoutedMotion& record,
                        const ViewSample& live_view, const LocalControl& control) noexcept;
+    // Deterministic, stateless selection from the current bounded list.
+    // Validate all keys/duplicates and relevant errors before returning
+    // anything. Ignore hidden/ineligible/stale controlled roster actors.
+    // Prefer known aim, smaller range cost, smaller max absolute aim error,
+    // then lower slot ID. Readiness does not affect selection. A non-engage
+    // policy or no eligible candidate yields an empty sample. Invalid
+    // frame clears out and returns false; no cached target is reused.
+    bool select_target(const RoutedMotion& record, const PerceptionFrame& perception,
+                       EngagementSample& out) const noexcept;
+    // Use the selected observation instead of view.engagement. Both the ego
+    // view and candidate frame must match the current record. Recompute the
+    // selection using an independent live list at claim time; all claim
+    // entry points share the same one-shot ledger. No physical effect proof.
+    bool project_perception(const GoalPool& pool, const RoutedMotion& record,
+                            const ViewSample& view, const PerceptionFrame& perception,
+                            LocalControl& out) const noexcept;
+    bool claim_perception(const GoalPool& pool, const RoutedMotion& record,
+                          const ViewSample& live_view, const PerceptionFrame& live_perception,
+                          const LocalControl& control) noexcept;
 private:
     std::size_t current_slot(const RoutedMotion& record) const noexcept;
     struct Agent {

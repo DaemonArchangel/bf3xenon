@@ -26,7 +26,7 @@ int main() {
     console_clrscr();
     // Fifteen short lines, with space left for a human-readable bottom marker.
     if (width<41 || height<17) {
-        constexpr char message[]="BXH3 DISPLAY TOO SMALL\n";
+        constexpr char message[]="BXH4 DISPLAY TOO SMALL\n";
         screen(nullptr,message,sizeof(message)-1);
         delay(20);
         return 7;

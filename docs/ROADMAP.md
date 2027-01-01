@@ -189,6 +189,14 @@ title-specific integration claims.
   on b1b16f1; native archive selections unchanged from M3m.
   Continue I0/H0 and original
   provider-independent selection/perception and actual effect evidence.
+- M3o (local validation): [deterministic target selection](../analysis/M3o-target-selection.md).
+  Bounded complete candidate frame, duplicate/self/malformed rejection,
+  current controlled-roster target generation, deterministic ranking, fresh
+  reselect on the shared one-shot claim path. 5,040 list permutations and
+  26,311 perceived engagement claims (14,935 selected, 4,964 alternatives).
+  BXH4/BXC2 encodes the actual selected-control digest without a larger
+  screen capture. Actual perception enumeration/geometry and provider
+  delivery/readback remain unknown; prioritize documented I0 and H0.
   Prioritize actual console interface evidence and native CI.
   [Portability follow-up](../analysis/M3l-portability-followup.md): GCC/Clang/
   PPC32 and native compile passed; PPC64 failure at valid configuration

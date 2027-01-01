@@ -5,11 +5,12 @@ namespace xenon::motion_probe {
 struct Counts {
     std::uint32_t sessions=0, frames=0, commands=0, moves=0, sparse_moves=0,
                   claims_rejected=0, arrivals=0, unavailable=0, terminal=0;
-    // Separate BXC1 report; legacy BXM1 wire layout unchanged.
+    // Separate BXC2 report; legacy BXM1 wire layout unchanged.
     std::uint32_t neutral_controls=0, aim_controls=0, action_controls=0,
-                  engagement_holds=0, engagement_ticks=0;
+                  engagement_holds=0, engagement_ticks=0, selected_targets=0, alternate_targets=0;
     std::uint64_t digest=UINT64_C(14695981039346656037);
     std::uint64_t engagement_digest=UINT64_C(14695981039346656037);
+    std::uint64_t selection_digest=UINT64_C(14695981039346656037);
 };
 // Original synthetic point plant only. Static/caller-owned storage; no heap.
 // No retail title interface or evidence of physical motion.

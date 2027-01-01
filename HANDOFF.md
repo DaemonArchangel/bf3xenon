@@ -347,3 +347,19 @@ all six CI jobs green, both PPC Linux reports exact, native ELF/font/map
 audit passed with archive selections and retained bytes unchanged from M3m.
 See analysis/M3n-engagement-control.md.
 No native execution or actual game provider; H0/I0 remain open.
+
+M3o: complete bounded candidate frames and deterministic original target
+selection (known aim, range cost, max absolute error, stable slot tie).
+Validate all keys/duplicates, relevant errors and current observer epoch,
+tick/generation; ignore hidden/ineligible/replaced controlled targets.
+Perceived projection and reselect-at-claim use the same existing ledger;
+no cached target, no direct engage sample override. 5,040 permutations and
+max-size/invalid/retirement/readiness cases; integrated suite actually claims
+all 26,311 engagement ticks through selection (14,935 selected opportunities,
+4,964 better-cost alternatives). Direct projection baseline digest unchanged,
+selected claim digest 3b7a26495476eafc independently derived in Python.
+New BXH4/BXC2 uses same 15 lines/556 LF bytes as BXH3, requires version 4;
+legacy v1/v2/v3 remain explicit historical evidence. See
+analysis/M3o-target-selection.md. Native CI still compile/static-only; no
+physical execution or actual game enumeration, geometry, authority,
+input mapping or readback. H0/I0 remain open.

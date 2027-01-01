@@ -161,12 +161,51 @@ bool Workspace::deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt)
                 mix_value(d,static_cast<std::uint16_t>(control.look_yaw));
                 mix_value(d,static_cast<std::uint16_t>(control.look_pitch));
                 mix_value(d,control.activate);
+
+                // Retain direct projection as an independent baseline, but
+                // actually claim through a fresh multi-candidate selector.
+                // Alternate equal-aim target wins only at strictly better
+                // cost; on ties the lower key must win despite later order.
+                TargetCandidate candidates[4]{};
+                auto alternate=view.engagement;
+                alternate.target={static_cast<AgentId>(6000+i),static_cast<ActorGeneration>(1+in.tick/23)};
+                alternate.visible=alternate.eligible=fresh_visible && mode>=3;
+                const auto rank=(in.tick+i)%3;
+                candidates[0]={alternate,static_cast<std::uint16_t>(39+rank)};
+                // Decoys have better cost but may never be selected.
+                candidates[1]={{{static_cast<AgentId>(7000+i),1},false,true,true,true,0,0},0};
+                candidates[2]={{{static_cast<AgentId>(8000+i),1},true,false,true,true,0,0},0};
+                std::size_t count=3;
+                if (view.engagement.target.slot) candidates[count++]={view.engagement,40};
+                const PerceptionFrame perception{in.session,rec.epoch,in.tick,rec.actor,count,candidates};
+                LocalControl selected{};
+                if (!w.bridge.project_perception(w.pool,rec,view,perception,selected)) return false;
+                const auto selected_gate=expected==ControlGate::target_blocked?ControlGate::target_missing:expected;
+                const bool chose_alternate=target.slot && rank==0;
+                const auto selected_slot=chose_alternate?alternate.target.slot:target.slot;
+                if (selected.session!=in.session || selected.epoch!=rec.epoch || selected.tick!=in.tick ||
+                    selected.actor.slot!=sample.id || selected.actor.generation!=sample.generation ||
+                    selected.gate!=selected_gate || selected.target.slot!=selected_slot ||
+                    selected.target.generation!=target.generation || selected.forward || selected.lateral ||
+                    selected.look_yaw!=yaw || selected.look_pitch!=pitch || selected.activate!=activate) return false;
+                if (selected_slot) ++w.counts.selected_targets;
+                if (chose_alternate) ++w.counts.alternate_targets;
+                auto& sd=w.counts.selection_digest;
+                mix_value(sd,w.scenario); mix_value(sd,i); mix_value(sd,in.tick);
+                mix_value(sd,static_cast<unsigned>(selected.gate));
+                mix_value(sd,selected.target.slot); mix_value(sd,selected.target.generation);
+                mix_value(sd,static_cast<std::uint16_t>(selected.look_yaw));
+                mix_value(sd,static_cast<std::uint16_t>(selected.look_pitch));
+                mix_value(sd,selected.activate);
+                if (!w.bridge.claim_perception(w.pool,rec,view,perception,selected) ||
+                    w.bridge.claim_perception(w.pool,rec,view,perception,selected) ||
+                    w.bridge.claim_control(w.pool,rec,view,control)) return false;
             } else {
-                if (control.gate!=ControlGate::neutral || !empty_engagement(control)) return false;
+                if (control.gate!=ControlGate::neutral || !empty_engagement(control) ||
+                    !w.bridge.claim_control(w.pool,rec,view,control) ||
+                    w.bridge.claim_control(w.pool,rec,view,control)) return false;
                 ++w.counts.neutral_controls;
             }
-            if (!w.bridge.claim_control(w.pool,rec,view,control) ||
-                w.bridge.claim_control(w.pool,rec,view,control)) return false;
         }
         if (!w.has[i]) {
             if (!(rec.gate==MotionGate::undecided && !rec.movement.axis_x && !rec.movement.axis_y)) return false;
@@ -248,6 +287,8 @@ bool run(Workspace& w) noexcept {
            c.unavailable==3822 && c.terminal==0 && c.neutral_controls==160690 &&
            c.aim_controls==6031 && c.action_controls==2951 && c.engagement_holds==17329 &&
            c.engagement_ticks==26311 && c.engagement_digest==UINT64_C(0xded951903295beed) &&
+           c.selected_targets==14935 && c.alternate_targets==4964 &&
+           c.selection_digest==UINT64_C(0x3b7a26495476eafc) &&
            c.digest==UINT64_C(0x36e2a94ef6a407e2);
 }
 void encode(const Counts& c,std::uint8_t (&out)[report_bytes]) noexcept {
@@ -261,13 +302,13 @@ void encode(const Counts& c,std::uint8_t (&out)[report_bytes]) noexcept {
         out[40+b]=static_cast<std::uint8_t>(c.digest>>(56-b*8));
 }
 void encode_controls(const Counts& c,std::uint8_t (&out)[control_report_bytes]) noexcept {
-    out[0]='B'; out[1]='X'; out[2]='C'; out[3]='1';
+    out[0]='B'; out[1]='X'; out[2]='C'; out[3]='2';
     const std::uint32_t values[]={c.neutral_controls,c.aim_controls,c.action_controls,
         c.engagement_holds,c.engagement_ticks};
     for (unsigned i=0;i<5;++i)
         for (unsigned b=0;b<4;++b)
             out[4+i*4+b]=static_cast<std::uint8_t>(values[i]>>(24-b*8));
     for (unsigned b=0;b<8;++b)
-        out[24+b]=static_cast<std::uint8_t>(c.engagement_digest>>(56-b*8));
+        out[24+b]=static_cast<std::uint8_t>(c.selection_digest>>(56-b*8));
 }
 }

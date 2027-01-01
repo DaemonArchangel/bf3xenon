@@ -157,8 +157,8 @@ jobs:
             timeout 180 "$emulator" "$build/test-goal-pool"
             timeout 180 "$emulator" "$build/test-motion-bridge"
             timeout 180 "$emulator" "$build/test-standalone"
-            timeout 180 "$emulator" "$build/test-standalone" --report > "$build/standalone.bxh3"
-            python3 tests/verify_standalone_report.py "$build/standalone.bxh3" --expect-endian big --expect-pointer ${{ matrix.pointer_bytes }} --expect-version 3
+            timeout 180 "$emulator" "$build/test-standalone" --report > "$build/standalone.bxh4"
+            python3 tests/verify_standalone_report.py "$build/standalone.bxh4" --expect-endian big --expect-pointer ${{ matrix.pointer_bytes }} --expect-version 4
             timeout 180 "$emulator" "$build/test-portable" big ${{ matrix.pointer_bytes }}
             timeout 180 "$emulator" "$build/test-pipeline"
             timeout 180 "$emulator" "$build/pipeline-bench" --verify
@@ -173,7 +173,7 @@ jobs:
           name: original-probe-report-${{ matrix.name }}
           path: |
             build/${{ matrix.name }}/validation.txt
-            build/${{ matrix.name }}/standalone.bxh3
+            build/${{ matrix.name }}/standalone.bxh4
             build/${{ matrix.name }}/mixed-object-audit.txt
             build/${{ matrix.name }}/mixed-link-audit.txt
             build/${{ matrix.name }}/arch-link-audit.txt

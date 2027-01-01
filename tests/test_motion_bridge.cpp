@@ -532,11 +532,148 @@ void engagement_projection() {
     std::cout<<"PASS: "<<projections<<" exact look/activation projections, target and readiness refresh, expiry, claim and lifecycle gates\n";
 }
 
+void target_selection() {
+    Fixture f; f.ready(); f.cmd(0,bot::Intent::engage);
+    const auto record=f.step().records[0];
+    ViewSample view{}; view.session=record.session; view.epoch=record.epoch;
+    view.tick=record.tick; view.actor=record.actor;
+    view.engagement={{555,1},true,true,true,true,0,0}; // must be ignored by perceived path
+    const std::array<TargetCandidate,7> candidates{{
+        {{{899,6},true,true,true,false,300,-100},10},
+        {{{900,5},true,true,true,true,300,-100},10},
+        {{{901,3},true,true,true,true,0,0},11},
+        {{{902,1},true,true,false,true,INT32_MIN,INT32_MAX},0},
+        {{{903,1},false,true,true,true,INT32_MIN,INT32_MAX},0},
+        {{{904,1},true,false,true,true,INT32_MIN,INT32_MAX},0},
+        {{{3,2},true,true,true,true,0,0},0}
+    }};
+    std::array<unsigned,7> permutation{{0,1,2,3,4,5,6}};
+    std::array<TargetCandidate,7> reordered{};
+    PerceptionFrame frame{record.session,record.epoch,record.tick,record.actor,
+                          reordered.size(),reordered.data()};
+    EngagementSample selected{};
+    LocalControl c{};
+    unsigned checked=0;
+    do {
+        for (std::size_t i=0;i<permutation.size();++i) reordered[i]=candidates[permutation[i]];
+        assert(f.bridge.select_target(record,frame,selected));
+        assert(selected.target.slot==899 && selected.target.generation==6 &&
+               !selected.action_ready && selected.yaw_error==300 && selected.pitch_error==-100);
+        assert(f.bridge.project_perception(f.pool,record,view,frame,c));
+        assert(c.gate==ControlGate::aiming && c.target.slot==899 && c.target.generation==6 &&
+               c.look_yaw==300 && !c.look_pitch && !c.activate && !c.forward && !c.lateral);
+        ++checked;
+    } while (std::next_permutation(permutation.begin(),permutation.end()));
+    assert(checked==5040);
+    reordered=candidates;
+    assert(f.bridge.project_perception(f.pool,record,view,frame,c));
+    const auto original=c;
+    // Same cost: angular error outranks slot ID. Lower ID only breaks an
+    // exact rank tie; readiness is irrelevant to selection.
+    reordered[1].observation.target.slot=898;
+    reordered[1].observation.yaw_error=301;
+    assert(f.bridge.select_target(record,frame,selected) && selected.target.slot==899);
+    reordered[1].observation.yaw_error=299;
+    assert(f.bridge.select_target(record,frame,selected) && selected.target.slot==898);
+    assert(!f.bridge.claim_perception(f.pool,record,view,frame,original));
+    reordered=candidates;
+    reordered[0].observation.visible=false;
+    assert(f.bridge.select_target(record,frame,selected) && selected.target.slot==900);
+    assert(!f.bridge.claim_perception(f.pool,record,view,frame,original));
+    reordered=candidates;
+    reordered[0].observation.target.generation=7;
+    assert(!f.bridge.claim_perception(f.pool,record,view,frame,original));
+    reordered=candidates;
+    // Malformed late input invalidates the entire list, not a prefix winner.
+    for (unsigned k=0;k<15;++k) {
+        reordered=candidates;
+        auto bad=frame;
+        auto& last=reordered.back().observation;
+        switch(k) {
+            case 0: ++bad.session; break;
+            case 1: ++bad.epoch; break;
+            case 2: ++bad.tick; break;
+            case 3: ++bad.actor.generation; break;
+            case 4: ++bad.actor.slot; break;
+            case 5: bad.count=max_targets+1; break;
+            case 6: bad.candidates=nullptr; break;
+            case 7: last.target={0,2}; break;
+            case 8: last.target={3,0}; break;
+            case 9: last.target={3,UINT32_MAX}; break;
+            case 10: last.target=record.actor; break;
+            case 11: last.target={899,7}; last.visible=false; break;
+            case 12: last.yaw_error=INT32_MAX; break;
+            case 13: last.pitch_error=-32768; break;
+            case 14: last.target={}; break;
+        }
+        selected=candidates[0].observation; c=original;
+        assert(!f.bridge.select_target(record,bad,selected) && !selected.target.slot && !selected.target.generation);
+        assert(!f.bridge.project_perception(f.pool,record,view,bad,c) &&
+               c.gate==ControlGate::invalid && !c.target.slot && !c.look_yaw && !c.activate);
+        assert(!f.bridge.claim_perception(f.pool,record,view,bad,original));
+    }
+    reordered=candidates;
+    // Maximum-size reverse order, and duplicate in final entry.
+    std::array<TargetCandidate,max_targets> full{};
+    for (std::size_t i=0;i<full.size();++i)
+        full[i]={{{static_cast<std::uint32_t>(10000+full.size()-1-i),1},true,true,true,true,0,0},1};
+    auto many=frame; many.count=full.size(); many.candidates=full.data();
+    assert(f.bridge.select_target(record,many,selected) && selected.target.slot==10000);
+    full.back().observation.target.slot=full.front().observation.target.slot;
+    assert(!f.bridge.select_target(record,many,selected));
+    // An empty frame overrides even a ready preselected view; valid unknown
+    // aim remains a target but must not activate.
+    auto empty=frame; empty.count=0; empty.candidates=nullptr;
+    assert(f.bridge.project_perception(f.pool,record,view,empty,c) &&
+           c.gate==ControlGate::target_missing && !c.activate);
+    auto unknown=frame; unknown.count=1; unknown.candidates=&candidates[3];
+    assert(f.bridge.project_perception(f.pool,record,view,unknown,c) &&
+           c.gate==ControlGate::aim_missing && c.target.slot==902 && !c.activate);
+    // Reordered identical observations remain valid when freshly acquired.
+    std::reverse(reordered.begin(),reordered.end());
+    assert(f.bridge.claim_perception(f.pool,record,view,frame,original));
+    assert(!f.bridge.claim_perception(f.pool,record,view,frame,original));
+    ViewSample direct=view; direct.engagement=candidates[0].observation;
+    assert(!f.bridge.claim_control(f.pool,record,direct,original));
+
+    // The known roster generation is preferred only while actually live.
+    reordered=candidates; reordered.back().observation.target.generation=1;
+    f.cmd(0,bot::Intent::engage);
+    const auto live=f.step().records[0]; frame.tick=view.tick=live.tick;
+    assert(f.bridge.project_perception(f.pool,live,view,frame,c) && c.target.slot==3 && c.activate);
+    const auto old=c;
+    f.frame.samples[1].generation=0;
+    const auto absent=f.step().records[0]; frame.tick=view.tick=absent.tick;
+    assert(!f.bridge.claim_perception(f.pool,live,view,frame,old));
+    assert(f.bridge.project_perception(f.pool,absent,view,frame,c) && c.target.slot==899);
+    f.frame.samples[1].generation=2;
+    const auto replacement=f.step().records[0]; frame.tick=view.tick=replacement.tick;
+    assert(f.bridge.project_perception(f.pool,replacement,view,frame,c) && c.target.slot==899);
+    reordered.back().observation.target.generation=2;
+    assert(!f.bridge.claim_perception(f.pool,replacement,view,frame,c));
+    assert(f.bridge.project_perception(f.pool,replacement,view,frame,c) && c.target.slot==3 &&
+           c.target.generation==2 && c.activate);
+    reordered.back().observation.action_ready=false;
+    assert(!f.bridge.claim_perception(f.pool,replacement,view,frame,c));
+    assert(f.bridge.project_perception(f.pool,replacement,view,frame,c) &&
+           c.gate==ControlGate::action_waiting && !c.activate);
+    assert(f.bridge.claim_perception(f.pool,replacement,view,frame,c));
+    const auto expired=f.step().records[0]; frame.tick=view.tick=expired.tick;
+    assert(expired.gate==MotionGate::expired);
+    assert(f.bridge.select_target(expired,frame,selected) && !selected.target.slot);
+    assert(f.bridge.project_perception(f.pool,expired,view,frame,c) &&
+           c.gate==ControlGate::neutral && !c.look_yaw && !c.activate);
+    f.bridge.stop();
+    assert(!f.bridge.claim_perception(f.pool,expired,view,frame,c));
+    std::cout<<"PASS: "<<checked<<" list permutations, bounded full roster, ranking, malformed list and live reselect claims\n";
+}
+
 }
 int main() {
     focused();
     view_projection();
     engagement_projection();
+    target_selection();
     motion_probe::Workspace workspace{};
     assert(motion_probe::run(workspace));
     const auto& c=workspace.counts;
@@ -548,5 +685,8 @@ int main() {
              <<" (host or emulator ABI)\n"
              <<"PASS: "<<c.engagement_ticks<<" engagement ticks, "<<c.aim_controls<<" look corrections, "
              <<c.action_controls<<" activation claims, "<<c.engagement_holds<<" engagement holds; digest="
-             <<std::hex<<c.engagement_digest<<std::dec<<"\n";
+             <<std::hex<<c.engagement_digest<<std::dec<<"\n"
+             <<"PASS: "<<c.selected_targets<<" selected targets ("<<c.alternate_targets
+             <<" better-cost alternatives), "<<c.engagement_ticks<<" perceived engagement claims; digest="
+             <<std::hex<<c.selection_digest<<std::dec<<"\n";
 }

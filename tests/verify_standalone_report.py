@@ -1,4 +1,4 @@
-"""Strict host decoder for a single complete original BXH1/BXH2/BXH3 probe capture.
+"""Strict host decoder for a single complete original BXH1/BXH2/BXH3/BXH4 probe capture.
 
 A passing decode establishes report consistency, not origin or execution.
 No game logs or arbitrary console memory are accepted.
@@ -24,6 +24,7 @@ CONTROL_FIELDS = ("neutral_controls", "aim_controls", "action_controls",
                   "engagement_holds", "engagement_ticks")
 CONTROL_GOLDEN = (160690, 6031, 2951, 17329, 26311)
 ENGAGEMENT_DIGEST = 0xded951903295beed
+SELECTION_DIGEST = 0x3b7a26495476eafc
 
 
 def require(condition, message):
@@ -39,7 +40,7 @@ def decode(raw, expected_endian=None, expected_pointer=None, expected_version=No
     require(raw.endswith(b"\n"), "missing final newline")
     lines = raw[:-1].split(b"\n")
     prefix = lines[0][:4]
-    require(prefix in (b"BXH1", b"BXH2", b"BXH3") and lines[0] == prefix+b" BEGIN",
+    require(prefix in (b"BXH1", b"BXH2", b"BXH3", b"BXH4") and lines[0] == prefix+b" BEGIN",
             "missing/incomplete frame")
     version = int(prefix[-1:])
     if expected_version is not None:
@@ -102,12 +103,14 @@ def decode(raw, expected_endian=None, expected_pointer=None, expected_version=No
         result["motion_digest"] = f"{digest:016x}"
     if version >= 3:
         control = chunks[b"C0"] + chunks[b"C1"]
-        require(control[:4] == b"BXC1", "control magic mismatch")
+        magic, golden = (b"BXC1", ENGAGEMENT_DIGEST) if version == 3 else (b"BXC2", SELECTION_DIGEST)
+        require(control[:4] == magic, "control magic mismatch")
         *counts, digest = struct.unpack(">5IQ", control[4:])
-        require(tuple(counts) == CONTROL_GOLDEN and digest == ENGAGEMENT_DIGEST,
+        require(tuple(counts) == CONTROL_GOLDEN and digest == golden,
                 "engagement golden mismatch")
         result.update(zip(CONTROL_FIELDS, counts))
-        result["engagement_digest"] = f"{digest:016x}"
+        field = "engagement_digest" if version == 3 else "selection_digest"
+        result[field] = f"{digest:016x}"
     return result
 
 
@@ -116,7 +119,7 @@ def main():
     p.add_argument("report", type=pathlib.Path)
     p.add_argument("--expect-endian", choices=("big", "little"))
     p.add_argument("--expect-pointer", type=int, choices=(4, 8))
-    p.add_argument("--expect-version", type=int, choices=(1, 2, 3))
+    p.add_argument("--expect-version", type=int, choices=(1, 2, 3, 4))
     args = p.parse_args()
     try:
         with args.report.open("rb") as f:

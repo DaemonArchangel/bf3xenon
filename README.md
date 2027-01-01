@@ -60,6 +60,7 @@ It does not unpack, verify signatures, translate, or execute game modules.
 - [M3l portability follow-up and native build evidence](analysis/M3l-portability-followup.md)
 - [M3m view-relative movement and neutral control](analysis/M3m-local-control.md)
 - [M3n independent engagement control](analysis/M3n-engagement-control.md)
+- [M3o deterministic target selection](analysis/M3o-target-selection.md)
 - [Bulk physical test gates (no Xenia)](docs/PHYSICAL_TEST_GATES.md)
 - [Read-only ZIP comparison utility](src/archive_inventory.py)
 - [Research roadmap](docs/ROADMAP.md)
