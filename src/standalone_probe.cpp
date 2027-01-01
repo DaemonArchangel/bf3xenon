@@ -10,7 +10,7 @@ bool line(WriteLine sink, void* context, const char (&s)[N]) noexcept {
 bool record(WriteLine sink, void* context, char tag, unsigned index,
             const std::uint8_t* bytes) noexcept {
     // Exactly 16 bytes per line; 40 characters plus newline.
-    char s[41] = {'B','X','H','2',' ',tag,static_cast<char>('0' + index),' '};
+    char s[41] = {'B','X','H','3',' ',tag,static_cast<char>('0' + index),' '};
     for (unsigned i = 0; i < 16; ++i) {
         s[8 + 2 * i] = hex[bytes[i] >> 4];
         s[9 + 2 * i] = hex[bytes[i] & 15];
@@ -19,7 +19,7 @@ bool record(WriteLine sink, void* context, char tag, unsigned index,
     return sink(context, s, sizeof(s));
 }
 Status finish(WriteLine sink, void* context, Status status) noexcept {
-    char s[] = "BXH2 END 00\n";
+    char s[] = "BXH3 END 00\n";
     const auto code = static_cast<unsigned>(status);
     s[9] = hex[code >> 4]; s[10] = hex[code & 15];
     return sink(context, s, sizeof(s) - 1) ? status : Status::output_failed;
@@ -143,7 +143,7 @@ bool navigation(Workspace& w, std::array<std::uint8_t,18>& a) noexcept {
 
 Status run(Workspace& w, WriteLine sink, void* context) noexcept {
     if (!sink) return Status::invalid_sink;
-    if (!line(sink,context,"BXH2 BEGIN\n")) return Status::output_failed;
+    if (!line(sink,context,"BXH3 BEGIN\n")) return Status::output_failed;
     std::array<std::uint8_t,arch::report_bytes+2> a{};
     if (!architecture(a)) return finish(sink,context,Status::architecture_failed);
     if (!emit(sink,context,'A',a)) return Status::output_failed;
@@ -158,6 +158,10 @@ Status run(Workspace& w, WriteLine sink, void* context) noexcept {
     motion_probe::encode(w.motion.counts,m);
     for (unsigned i=0;i<sizeof(m)/16;++i)
         if (!record(sink,context,'M',i,m+i*16)) return Status::output_failed;
+    std::uint8_t c[motion_probe::control_report_bytes]{};
+    motion_probe::encode_controls(w.motion.counts,c);
+    for (unsigned i=0;i<sizeof(c)/16;++i)
+        if (!record(sink,context,'C',i,c+i*16)) return Status::output_failed;
     return finish(sink,context,Status::ok);
 }
 }

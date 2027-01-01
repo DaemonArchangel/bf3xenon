@@ -6,12 +6,17 @@ using namespace portable;
 namespace {
 constexpr Point points[] = {{0,0},{10,0},{20,0},{30,0},{40,0}};
 constexpr Edge edges[] = {{0,1,1},{1,2,1},{2,3,1},{3,0,1},{1,0,1},{2,1,1},{3,2,1}};
-void mix(Counts& c,std::uint64_t v) noexcept {
+void mix_value(std::uint64_t& digest,std::uint64_t v) noexcept {
     for (unsigned b=0;b<8;++b) {
-        c.digest ^= (v>>(b*8))&255u;
-        c.digest *= UINT64_C(1099511628211);
+        digest ^= (v>>(b*8))&255u;
+        digest *= UINT64_C(1099511628211);
     }
 }
+void mix(Counts& c,std::uint64_t v) noexcept { mix_value(c.digest,v); }
+bool empty_engagement(const LocalControl& c) noexcept {
+    return !c.target.slot && !c.target.generation && !c.look_yaw && !c.look_pitch && !c.activate;
+}
+
 }
 bool Workspace::begin(void* p,std::size_t count,Roster& out) noexcept {
     auto& w=*static_cast<Workspace*>(p);
@@ -93,12 +98,25 @@ bool Workspace::deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt)
         const auto assignment=w.has[i] && w.intents[i]==bot::Intent::move_to_cover?sample.cover:
             w.has[i] && w.intents[i]==bot::Intent::resupply?sample.supply:
             w.has[i] && w.intents[i]==bot::Intent::advance_objective?sample.objective:GoalTicket{};
-        const ViewSample view{in.session,rec.epoch,in.tick,{sample.id,sample.generation},true,headings[heading],assignment};
+        ViewSample view{in.session,rec.epoch,in.tick,{sample.id,sample.generation},true,headings[heading],assignment};
+        // Independent synthetic perception: visibility depends on the actual
+        // current tick, not on a potentially retained engage policy.
+        const bool fresh_visible=(in.tick/23+i)%5==3;
+        const unsigned mode=(in.tick+i*3)%8;
+        if (fresh_visible && mode) {
+            auto& target=view.engagement;
+            target.target={static_cast<AgentId>(5000+i),static_cast<ActorGeneration>(1+in.tick/23)};
+            target.visible=mode!=1; target.eligible=mode!=2; target.aim_known=mode>=4;
+            target.action_ready=mode!=6;
+            if (mode==4) { target.yaw_error=32767; target.pitch_error=-257; }
+            else if (mode==5) { target.yaw_error=-256; target.pitch_error=-32767; }
+            else { target.yaw_error=256; target.pitch_error=-256; }
+        }
         LocalControl control{};
         if (!sample.generation) {
             if (w.bridge.project_control(w.pool,rec,view,control) ||
                 w.bridge.claim_control(w.pool,rec,view,control) ||
-                control.gate!=ControlGate::invalid || control.forward || control.lateral ||
+                control.gate!=ControlGate::invalid || control.forward || control.lateral || !empty_engagement(control) ||
                 !(rec.gate==MotionGate::unavailable && !rec.movement.axis_x && !rec.movement.axis_y)) return false;
             ++w.counts.unavailable;
             continue;
@@ -107,11 +125,48 @@ bool Workspace::deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt)
             control.session!=in.session || control.epoch!=rec.epoch || control.tick!=in.tick ||
             control.actor.slot!=sample.id || control.actor.generation!=sample.generation) return false;
         const bool moving_now=rec.gate==MotionGate::follow && rec.movement.status==FollowStatus::moving;
+        const bool engage_now=w.has[i] && w.intents[i]==bot::Intent::engage &&
+            in.tick-w.last_decision[i]<(w.roster.count+w.budget-1)/w.budget;
+        if (engage_now!=(rec.gate==MotionGate::non_navigation && rec.intent==bot::Intent::engage)) return false;
         if (!moving_now) {
-            if (control.gate!=ControlGate::neutral || control.forward || control.lateral ||
-                !w.bridge.claim_control(w.pool,rec,view,control) ||
+            if (control.forward || control.lateral) return false;
+            if (engage_now) {
+                // Independent direct mode oracle (no projection helper).
+                ControlGate expected=ControlGate::target_missing;
+                ActorKey target{};
+                std::int16_t yaw=0,pitch=0;
+                bool activate=false;
+                if (fresh_visible && mode) {
+                    if (mode<=2) expected=ControlGate::target_blocked;
+                    else {
+                        target={static_cast<AgentId>(5000+i),static_cast<ActorGeneration>(1+in.tick/23)};
+                        if (mode==3) expected=ControlGate::aim_missing;
+                        else if (mode==4) { expected=ControlGate::aiming; yaw=8192; pitch=-257; }
+                        else if (mode==5) { expected=ControlGate::aiming; pitch=-8192; }
+                        else if (mode==6) expected=ControlGate::action_waiting;
+                        else { expected=ControlGate::action_ready; activate=true; }
+                    }
+                }
+                if (control.gate!=expected || control.target.slot!=target.slot ||
+                    control.target.generation!=target.generation || control.look_yaw!=yaw ||
+                    control.look_pitch!=pitch || control.activate!=activate) return false;
+                ++w.counts.engagement_ticks;
+                if (yaw || pitch) ++w.counts.aim_controls;
+                else if (activate) ++w.counts.action_controls;
+                else { ++w.counts.engagement_holds; ++w.counts.neutral_controls; }
+                auto& d=w.counts.engagement_digest;
+                mix_value(d,w.scenario); mix_value(d,i); mix_value(d,in.tick);
+                mix_value(d,static_cast<unsigned>(control.gate));
+                mix_value(d,control.target.slot); mix_value(d,control.target.generation);
+                mix_value(d,static_cast<std::uint16_t>(control.look_yaw));
+                mix_value(d,static_cast<std::uint16_t>(control.look_pitch));
+                mix_value(d,control.activate);
+            } else {
+                if (control.gate!=ControlGate::neutral || !empty_engagement(control)) return false;
+                ++w.counts.neutral_controls;
+            }
+            if (!w.bridge.claim_control(w.pool,rec,view,control) ||
                 w.bridge.claim_control(w.pool,rec,view,control)) return false;
-            ++w.counts.neutral_controls;
         }
         if (!w.has[i]) {
             if (!(rec.gate==MotionGate::undecided && !rec.movement.axis_x && !rec.movement.axis_y)) return false;
@@ -140,7 +195,7 @@ bool Workspace::deliver(void* p,const CommandBatch& in,DeliveryReceipt& receipt)
         const std::int16_t expected_forward=heading==0?x:heading==2?-x:0;
         const std::int16_t expected_lateral=heading==1?-x:heading==3?x:0;
         if (control.gate!=ControlGate::moving || control.forward!=expected_forward ||
-            control.lateral!=expected_lateral || !w.bridge.claim_control(w.pool,rec,view,control) ||
+            control.lateral!=expected_lateral || !empty_engagement(control) || !w.bridge.claim_control(w.pool,rec,view,control) ||
             w.bridge.claim_control(w.pool,rec,view,control) ||
             w.bridge.claim(w.pool,rec,in.session,in.tick,{sample.id,sample.generation},expected)) return false;
         ++w.counts.claims_rejected; ++w.counts.moves;
@@ -190,7 +245,10 @@ bool run(Workspace& w) noexcept {
     const auto& c=w.counts;
     return c.sessions==15 && c.frames==3840 && c.commands==74403 && c.moves==5450 &&
            c.sparse_moves==698 && c.claims_rejected==5450 && c.arrivals==73324 &&
-           c.unavailable==3822 && c.terminal==0 && c.neutral_controls==169672 && c.digest==UINT64_C(0x36e2a94ef6a407e2);
+           c.unavailable==3822 && c.terminal==0 && c.neutral_controls==160690 &&
+           c.aim_controls==6031 && c.action_controls==2951 && c.engagement_holds==17329 &&
+           c.engagement_ticks==26311 && c.engagement_digest==UINT64_C(0xded951903295beed) &&
+           c.digest==UINT64_C(0x36e2a94ef6a407e2);
 }
 void encode(const Counts& c,std::uint8_t (&out)[report_bytes]) noexcept {
     out[0]='B'; out[1]='X'; out[2]='M'; out[3]='1';
@@ -201,5 +259,15 @@ void encode(const Counts& c,std::uint8_t (&out)[report_bytes]) noexcept {
             out[4+i*4+b]=static_cast<std::uint8_t>(values[i]>>(24-b*8));
     for (unsigned b=0;b<8;++b)
         out[40+b]=static_cast<std::uint8_t>(c.digest>>(56-b*8));
+}
+void encode_controls(const Counts& c,std::uint8_t (&out)[control_report_bytes]) noexcept {
+    out[0]='B'; out[1]='X'; out[2]='C'; out[3]='1';
+    const std::uint32_t values[]={c.neutral_controls,c.aim_controls,c.action_controls,
+        c.engagement_holds,c.engagement_ticks};
+    for (unsigned i=0;i<5;++i)
+        for (unsigned b=0;b<4;++b)
+            out[4+i*4+b]=static_cast<std::uint8_t>(values[i]>>(24-b*8));
+    for (unsigned b=0;b<8;++b)
+        out[24+b]=static_cast<std::uint8_t>(c.engagement_digest>>(56-b*8));
 }
 }

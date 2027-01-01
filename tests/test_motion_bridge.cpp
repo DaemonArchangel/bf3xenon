@@ -371,10 +371,172 @@ void view_projection() {
     std::cout<<"PASS: "<<projections<<" exact view projections, heading/assignment refresh, neutral, identity and cross-claim gates\n";
 }
 
+void engagement_projection() {
+    Fixture f; f.ready(); f.cmd(0,bot::Intent::engage);
+    const auto record=f.step().records[0];
+    assert(record.gate==MotionGate::non_navigation && record.intent==bot::Intent::engage);
+    ViewSample view{}; view.session=record.session; view.epoch=record.epoch;
+    view.tick=record.tick; view.actor=record.actor;
+    view.engagement={{999,7},true,true,true,true,0,0};
+    constexpr std::int32_t errors[]={-32767,-8193,-8192,-8191,-257,-256,-255,
+        0,255,256,257,8191,8192,8193,32767};
+    unsigned projections=0;
+    LocalControl c{};
+    const auto correction=[](std::int32_t e) {
+        return magnitude(e)<=256?0:std::max(-8192,std::min(8192,e));
+    };
+    for (auto yaw:errors) for (auto pitch:errors) for (bool ready:{false,true}) {
+        auto v=view; v.engagement.yaw_error=yaw; v.engagement.pitch_error=pitch;
+        v.engagement.action_ready=ready;
+        assert(f.bridge.project_control(f.pool,record,v,c));
+        const auto y=correction(yaw), p=correction(pitch);
+        assert(c.forward==0 && c.lateral==0 && c.look_yaw==y && c.look_pitch==p);
+        assert(c.target.slot==999 && c.target.generation==7);
+        assert(c.activate==(!y && !p && ready));
+        assert(c.gate==(y || p?ControlGate::aiming:ready?ControlGate::action_ready:ControlGate::action_waiting));
+        ++projections;
+    }
+    assert(projections==450);
+
+    // Fresh aligned activation, followed by changes before actual claim.
+    assert(f.bridge.project_control(f.pool,record,view,c) && c.activate);
+    for (unsigned k=0;k<10;++k) {
+        auto changed=view;
+        switch(k) {
+            case 0: changed.engagement.target.slot=998; break;
+            case 1: ++changed.engagement.target.generation; break;
+            case 2: changed.engagement.visible=false; break;
+            case 3: changed.engagement.eligible=false; break;
+            case 4: changed.engagement.aim_known=false; break;
+            case 5: changed.engagement.action_ready=false; break;
+            case 6: changed.engagement.target={}; break;
+            case 7: changed.engagement.pitch_error=257; break;
+            case 8: ++changed.tick; break;
+            case 9: ++changed.epoch; break;
+        }
+        assert(!f.bridge.claim_control(f.pool,record,changed,c));
+        LocalControl fresh{};
+        if (k<8) {
+            assert(f.bridge.project_control(f.pool,record,changed,fresh));
+            if (k>=2) assert(!fresh.activate);
+            assert(!fresh.forward && !fresh.lateral);
+        } else assert(!f.bridge.project_control(f.pool,record,changed,fresh));
+    }
+    for (unsigned k=0;k<7;++k) {
+        auto altered=c;
+        switch(k) {
+            case 0: ++altered.target.slot; break;
+            case 1: ++altered.target.generation; break;
+            case 2: altered.look_yaw=1; break;
+            case 3: altered.look_pitch=-1; break;
+            case 4: altered.activate=false; break;
+            case 5: altered.forward=1; break;
+            case 6: altered.gate=ControlGate::aiming; break;
+        }
+        assert(!f.bridge.claim_control(f.pool,record,view,altered));
+    }
+    for (unsigned k=0;k<10;++k) {
+        auto malformed=view;
+        switch(k) {
+            case 0: malformed.engagement.target={999,0}; break;
+            case 1: malformed.engagement.target={0,1}; break;
+            case 2: malformed.engagement.target.generation=UINT32_MAX; break;
+            case 3: malformed.engagement.target=record.actor; break;
+            case 4: malformed.engagement.target={record.actor.slot,2}; break;
+            case 5: malformed.engagement.yaw_error=32768; break;
+            case 6: malformed.engagement.pitch_error=-32768; break;
+            case 7: malformed.engagement.yaw_error=INT32_MIN; break;
+            case 8: malformed.engagement.pitch_error=INT32_MAX; break;
+            case 9: ++malformed.actor.generation; break;
+        }
+        auto invalid=c;
+        assert(!f.bridge.project_control(f.pool,record,malformed,invalid));
+        assert(invalid.gate==ControlGate::invalid && !invalid.forward && !invalid.lateral &&
+               !invalid.look_yaw && !invalid.look_pitch && !invalid.activate &&
+               !invalid.target.slot && !invalid.target.generation);
+        assert(!f.bridge.claim_control(f.pool,record,malformed,c));
+    }
+
+    // A controlled target's generation must match this tick's full roster.
+    auto known=view; known.engagement.target={3,1};
+    assert(f.bridge.project_control(f.pool,record,known,c) && c.activate);
+    known.engagement.target.generation=2;
+    assert(f.bridge.project_control(f.pool,record,known,c) && c.gate==ControlGate::target_blocked && !c.activate);
+    known.engagement.target.generation=1;
+    assert(f.bridge.project_control(f.pool,record,known,c));
+    assert(f.bridge.claim_control(f.pool,record,known,c));
+    assert(!f.bridge.claim_control(f.pool,record,known,c));
+    // Cannot claim a different target or a release after any successful claim.
+    assert(f.bridge.project_control(f.pool,record,view,c));
+    assert(!f.bridge.claim_control(f.pool,record,view,c));
+
+    f.frame.samples[1].generation=0;
+    const auto gone=f.step().records[0]; known.tick=gone.tick;
+    assert(f.bridge.project_control(f.pool,gone,known,c) && c.gate==ControlGate::target_blocked && !c.activate);
+    assert(f.bridge.claim_control(f.pool,gone,known,c));
+    f.frame.samples[1].generation=2;
+    const auto replaced=f.step().records[0]; known.tick=replaced.tick;
+    assert(f.bridge.project_control(f.pool,replaced,known,c) && c.gate==ControlGate::target_blocked);
+    known.engagement.target.generation=2;
+    assert(f.bridge.project_control(f.pool,replaced,known,c) && c.activate);
+    assert(f.bridge.claim_control(f.pool,replaced,known,c));
+    // Policy expires despite continued visible, aligned, ready target.
+    const auto expired=f.step().records[0]; known.tick=expired.tick;
+    assert(expired.gate==MotionGate::expired);
+    assert(f.bridge.project_control(f.pool,expired,known,c) && c.gate==ControlGate::neutral && !c.activate);
+    assert(f.bridge.claim_control(f.pool,expired,known,c));
+    f.cmd(0,bot::Intent::hold);
+    const auto hold=f.step().records[0]; known.tick=hold.tick;
+    assert(f.bridge.project_control(f.pool,hold,known,c) && c.gate==ControlGate::neutral && !c.activate);
+    f.cmd(0,bot::Intent::advance_objective);
+    const auto move=f.step().records[0]; known.tick=move.tick;
+    known.heading_known=true; known.forward={1,0}; known.goal=f.objective;
+    assert(f.bridge.project_control(f.pool,move,known,c) && c.gate==ControlGate::moving &&
+           !c.target.slot && !c.look_yaw && !c.look_pitch && !c.activate);
+    claim_once(f,move);
+    assert(!f.bridge.claim_control(f.pool,move,known,c));
+
+    // Config limits, copy semantics, and one-shot neutral after loss of aim.
+    f.bridge.stop();
+    Roster r=f.roster;
+    EngagementConfig config{32767,8192};
+    assert(f.bridge.start(r,3,{},config)==BridgeStatus::bad_request);
+    config={0,0}; assert(f.bridge.start(r,3,{},config)==BridgeStatus::bad_request);
+    config={0,32768}; assert(f.bridge.start(r,3,{},config)==BridgeStatus::bad_request);
+    config={0,1}; assert(f.bridge.start(r,3,{},config)==BridgeStatus::ok);
+    config={256,8192};
+    f.frame.tick=f.batch.tick=0; f.frame.samples[0].generation=1;
+    f.cmd(0,bot::Intent::engage);
+    const auto custom=f.step().records[0];
+    view.session=custom.session; view.epoch=custom.epoch; view.tick=custom.tick; view.actor=custom.actor;
+    view.engagement.yaw_error=2;
+    assert(f.bridge.project_control(f.pool,custom,view,c) && c.gate==ControlGate::aiming &&
+           c.look_yaw==1 && !c.activate);
+    auto lost=view; lost.engagement.aim_known=false;
+    lost.engagement.yaw_error=INT32_MIN; // ignored when aim is explicitly absent
+    assert(!f.bridge.claim_control(f.pool,custom,lost,c));
+    assert(f.bridge.project_control(f.pool,custom,lost,c) &&
+           c.gate==ControlGate::aim_missing && !c.activate && !c.look_yaw && !c.look_pitch);
+    assert(f.bridge.claim_control(f.pool,custom,lost,c));
+    assert(f.bridge.project_control(f.pool,custom,view,c));
+    assert(!f.bridge.claim_control(f.pool,custom,view,c));
+    f.frame.samples[0].generation=0;
+    const auto unavailable=f.step().records[0]; view.tick=unavailable.tick; view.actor.generation=0;
+    assert(!f.bridge.project_control(f.pool,unavailable,view,c));
+    assert(!f.bridge.claim_control(f.pool,unavailable,view,c));
+    f.frame.samples[0].generation=2;
+    const auto new_actor=f.step().records[0]; view.tick=new_actor.tick; view.actor.generation=2;
+    assert(f.bridge.project_control(f.pool,new_actor,view,c) && c.gate==ControlGate::neutral && !c.activate);
+    f.bridge.stop();
+    assert(!f.bridge.claim_control(f.pool,new_actor,view,c));
+    std::cout<<"PASS: "<<projections<<" exact look/activation projections, target and readiness refresh, expiry, claim and lifecycle gates\n";
+}
+
 }
 int main() {
     focused();
     view_projection();
+    engagement_projection();
     motion_probe::Workspace workspace{};
     assert(motion_probe::run(workspace));
     const auto& c=workspace.counts;
@@ -383,5 +545,8 @@ int main() {
              <<c.claims_rejected<<" duplicate claims rejected, "<<c.arrivals<<" arrival holds, "
              <<c.unavailable<<" unavailable slots, "<<c.terminal<<" stall holds, "<<c.neutral_controls<<" neutral control claims; digest="
              <<std::hex<<c.digest<<std::dec<<"\nmotion_bridge_bytes="<<sizeof(MotionBridge)
-             <<" (host or emulator ABI)\n";
+             <<" (host or emulator ABI)\n"
+             <<"PASS: "<<c.engagement_ticks<<" engagement ticks, "<<c.aim_controls<<" look corrections, "
+             <<c.action_controls<<" activation claims, "<<c.engagement_holds<<" engagement holds; digest="
+             <<std::hex<<c.engagement_digest<<std::dec<<"\n";
 }

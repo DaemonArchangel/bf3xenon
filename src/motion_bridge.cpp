@@ -10,6 +10,16 @@ bool valid_config(const FollowConfig& config) noexcept {
            config.progress_delta && config.progress_delta <= 2 * coordinate_limit &&
            config.stall_ticks;
 }
+bool valid_engagement_config(const EngagementConfig& config) noexcept {
+    return config.deadband < axis_full && config.max_look_axis && config.max_look_axis <= axis_full;
+}
+std::int16_t look_axis(std::int32_t error,const EngagementConfig& config) noexcept {
+    // Caller validated error bounds; avoid narrowing before saturation.
+    if (error >= -std::int32_t(config.deadband) && error <= config.deadband) return 0;
+    if (error > config.max_look_axis) return static_cast<std::int16_t>(config.max_look_axis);
+    if (error < -std::int32_t(config.max_look_axis)) return -static_cast<std::int16_t>(config.max_look_axis);
+    return static_cast<std::int16_t>(error);
+}
 bool navigates(bot::Intent intent) noexcept {
     return intent == bot::Intent::move_to_cover || intent == bot::Intent::resupply ||
            intent == bot::Intent::advance_objective;
@@ -32,7 +42,9 @@ std::int64_t max_abs(std::int64_t x, std::int64_t y) noexcept {
 bool control_equal(const LocalControl& a,const LocalControl& b) noexcept {
     return a.session==b.session && a.epoch==b.epoch && a.tick==b.tick &&
            actor_equal(a.actor,b.actor) && a.gate==b.gate &&
-           a.forward==b.forward && a.lateral==b.lateral;
+           a.forward==b.forward && a.lateral==b.lateral &&
+           actor_equal(a.target,b.target) && a.look_yaw==b.look_yaw &&
+           a.look_pitch==b.look_pitch && a.activate==b.activate;
 }
 bool movement_equal(const MotionIntent& a, const MotionIntent& b) noexcept {
     return a.status == b.status && a.target == b.target &&
@@ -56,10 +68,12 @@ void MotionBridge::reset_agent(Agent& a) noexcept {
     a.decision_tick = 0;
 }
 BridgeStatus MotionBridge::start(const portable::Roster& roster, std::size_t valid_ticks,
-                                 const FollowConfig& config) noexcept {
+                                 const FollowConfig& config,
+                                 const EngagementConfig& engagement) noexcept {
     if (started_) return BridgeStatus::already_started;
     if (!roster.session || !roster.count || roster.count > bot::max_agents ||
         !valid_ticks || valid_ticks > bot::max_agents || !valid_config(config) ||
+        !valid_engagement_config(engagement) ||
         epoch_ >= UINT64_MAX-1) return BridgeStatus::bad_request;
     static_assert(bot::max_agents <= UINT8_MAX);
     for (std::size_t i = 0; i < roster.count; ++i) {
@@ -74,6 +88,7 @@ BridgeStatus MotionBridge::start(const portable::Roster& roster, std::size_t val
     }
     roster_ = roster;
     config_ = config;
+    engagement_ = engagement;
     valid_ticks_ = valid_ticks;
     for (auto& a : agents_) {
         reset_agent(a);
@@ -290,6 +305,38 @@ bool MotionBridge::project_control(const GoalPool& pool, const RoutedMotion& rec
             result.forward=static_cast<std::int16_t>(f*magnitude/denominator);
             result.lateral=static_cast<std::int16_t>(l*magnitude/denominator);
             result.gate=ControlGate::moving;
+        }
+    } else if (record.gate == MotionGate::non_navigation && record.intent == bot::Intent::engage) {
+        const auto& target=view.engagement;
+        if (!target.target.slot && !target.target.generation) {
+            result.gate=ControlGate::target_missing;
+        } else {
+            if (!target.target.slot || !target.target.generation ||
+                target.target.generation==portable::actor_generation_missing ||
+                target.target.slot==record.actor.slot) return false;
+            // Controlled roster targets must agree with this tick's full actor
+            // frame. External targets rely on independent provider observation.
+            const auto j=find(target.target.slot);
+            if (!target.visible || !target.eligible ||
+                (j!=roster_.count && !actor_equal(output_.records[j].actor,target.target))) {
+                result.gate=ControlGate::target_blocked;
+            } else {
+                result.target=target.target;
+                if (!target.aim_known) {
+                    result.gate=ControlGate::aim_missing;
+                } else {
+                    if (target.yaw_error < -axis_full || target.yaw_error > axis_full ||
+                        target.pitch_error < -axis_full || target.pitch_error > axis_full) return false;
+                    result.look_yaw=look_axis(target.yaw_error,engagement_);
+                    result.look_pitch=look_axis(target.pitch_error,engagement_);
+                    if (result.look_yaw || result.look_pitch) result.gate=ControlGate::aiming;
+                    else if (!target.action_ready) result.gate=ControlGate::action_waiting;
+                    else {
+                        result.gate=ControlGate::action_ready;
+                        result.activate=true;
+                    }
+                }
+            }
         }
     }
     out=result;

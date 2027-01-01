@@ -328,3 +328,19 @@ projection; BXH2 wire schema unchanged, so exact candidate identity matters.
 See analysis/M3m-local-control.md. Continue H0 + I0; still no actual
 Frostbite observation/input mapping, engagement controller or game readback.
 Do not execute on hardware before owner approval.
+
+M3n adds independent engagement projection to MotionBridge's existing
+one-shot control path. EngagementSample carries an externally selected
+actor key, visibility/eligibility, normalized relative error and readiness.
+Both movement and engagement use the same ledger; only fresh authorized
+engage policy can produce look/activation, and controlled targets must
+match the current roster generation. No actual target selection or game
+input is exposed. Local focused 450 exact look projections, freshness,
+malformed/identity/retirement/expiration checks. Shared integrated workload:
+26,311 engagement ticks, 6,031 look, 2,951 activation, 17,329 holds;
+160,690 neutral controls, original motion digest unchanged. Independent
+Python scheduling/perception oracle derives engagement digest
+ded951903295beed. BXH3 (15 lines/556 bytes LF; require version 3) retains
+BXM1 plus new BXC1 report; strict legacy parsing and 942 malformed capture
+cases. Native compile/CI evidence pending. See analysis/M3n-engagement-control.md.
+No native execution or actual game provider; H0/I0 remain open.

@@ -24,9 +24,9 @@ int main() {
     unsigned width=0,height=0;
     console_get_dimensions(&width,&height);
     console_clrscr();
-    // Thirteen short lines, with space left for a human-readable bottom marker.
-    if (width<41 || height<15) {
-        constexpr char message[]="BXH2 DISPLAY TOO SMALL\n";
+    // Fifteen short lines, with space left for a human-readable bottom marker.
+    if (width<41 || height<17) {
+        constexpr char message[]="BXH3 DISPLAY TOO SMALL\n";
         screen(nullptr,message,sizeof(message)-1);
         delay(20);
         return 7;

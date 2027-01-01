@@ -19,7 +19,7 @@ assert all(c[0]==c[-1]==0 and all(c[i]==c[i+1] and not c[i]&0x83
 rendered=bytes(int(v,16) for v in re.findall(r"0x([0-9a-f]{2})\b",header()))
 assert rendered==font
 report=subprocess.check_output([sys.argv[1],"--report"]).decode("ascii")
-characters=set(report+"BXH2 DISPLAY TOO SMALL")-{"\n","\r"}
+characters=set(report+"BXH3 DISPLAY TOO SMALL")-{"\n","\r"}
 assert all(32<=ord(c)<=126 for c in characters)
 assert all(c==" " or any(cells[ord(c)]) for c in characters)
 assert len({cells[ord(c)] for c in characters})==len(characters)

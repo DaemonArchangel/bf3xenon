@@ -1,4 +1,4 @@
-"""Strict host decoder for a single complete original BXH1/BXH2 probe capture.
+"""Strict host decoder for a single complete original BXH1/BXH2/BXH3 probe capture.
 
 A passing decode establishes report consistency, not origin or execution.
 No game logs or arbitrary console memory are accepted.
@@ -9,7 +9,7 @@ import pathlib
 import re
 import struct
 
-MAX_BYTES = 512
+MAX_BYTES = 576
 ARCH_GOLDEN = bytes.fromhex(
     "12345678b791f3dd8acf13579bde024629068d112d5cd4d31234567800000001")
 WORK_GOLDEN = bytes.fromhex(
@@ -20,6 +20,10 @@ MOTION_FIELDS = ("motion_sessions", "motion_ticks", "motion_commands", "motion_c
                  "motion_unavailable", "motion_stalls")
 MOTION_GOLDEN = (15, 3840, 74403, 5450, 698, 5450, 73324, 3822, 0)
 MOTION_DIGEST = 0x36e2a94ef6a407e2
+CONTROL_FIELDS = ("neutral_controls", "aim_controls", "action_controls",
+                  "engagement_holds", "engagement_ticks")
+CONTROL_GOLDEN = (160690, 6031, 2951, 17329, 26311)
+ENGAGEMENT_DIGEST = 0xded951903295beed
 
 
 def require(condition, message):
@@ -35,14 +39,16 @@ def decode(raw, expected_endian=None, expected_pointer=None, expected_version=No
     require(raw.endswith(b"\n"), "missing final newline")
     lines = raw[:-1].split(b"\n")
     prefix = lines[0][:4]
-    require(prefix in (b"BXH1", b"BXH2") and lines[0] == prefix+b" BEGIN",
+    require(prefix in (b"BXH1", b"BXH2", b"BXH3") and lines[0] == prefix+b" BEGIN",
             "missing/incomplete frame")
-    version = 1 if prefix == b"BXH1" else 2
+    version = int(prefix[-1:])
     if expected_version is not None:
         require(version == expected_version, "wrong report version")
     tags = (b"A0", b"A1", b"A2", b"W0", b"W1", b"W2", b"W3", b"N0")
-    if version == 2:
+    if version >= 2:
         tags += (b"M0", b"M1", b"M2")
+    if version >= 3:
+        tags += (b"C0", b"C1")
     require(len(lines) == len(tags)+2, "missing/incomplete frame")
     require(lines[-1] == prefix+b" END 00", "non-success terminal status")
     chunks = {}
@@ -86,7 +92,7 @@ def decode(raw, expected_endian=None, expected_pointer=None, expected_version=No
             "navigation_holds": n[7], "navigation_stops": n[8],
             "navigation_unreachable": n[9],
             "scope": "consistent original report only; execution provenance unverified"}
-    if version == 2:
+    if version >= 2:
         motion = b"".join(chunks[t] for t in (b"M0", b"M1", b"M2"))
         require(motion[:4] == b"BXM1", "motion magic mismatch")
         *counts, digest = struct.unpack(">9IQ", motion[4:])
@@ -94,6 +100,14 @@ def decode(raw, expected_endian=None, expected_pointer=None, expected_version=No
                 "motion golden mismatch")
         result.update(zip(MOTION_FIELDS, counts))
         result["motion_digest"] = f"{digest:016x}"
+    if version >= 3:
+        control = chunks[b"C0"] + chunks[b"C1"]
+        require(control[:4] == b"BXC1", "control magic mismatch")
+        *counts, digest = struct.unpack(">5IQ", control[4:])
+        require(tuple(counts) == CONTROL_GOLDEN and digest == ENGAGEMENT_DIGEST,
+                "engagement golden mismatch")
+        result.update(zip(CONTROL_FIELDS, counts))
+        result["engagement_digest"] = f"{digest:016x}"
     return result
 
 
@@ -102,7 +116,7 @@ def main():
     p.add_argument("report", type=pathlib.Path)
     p.add_argument("--expect-endian", choices=("big", "little"))
     p.add_argument("--expect-pointer", type=int, choices=(4, 8))
-    p.add_argument("--expect-version", type=int, choices=(1, 2))
+    p.add_argument("--expect-version", type=int, choices=(1, 2, 3))
     args = p.parse_args()
     try:
         with args.report.open("rb") as f:

@@ -37,6 +37,26 @@ struct MotionBatch {
     std::size_t count = 0;
     std::array<RoutedMotion, bot::max_agents> records{};
 };
+// Original game-independent engagement observation. The provider selects the
+// target and determines visibility, opponent eligibility and actor readiness.
+// Relative view error is supplied in normalized abstract units, not a game
+// angle, geometry or input ABI. No target search/tracking state is retained.
+// An empty key means no target; partial/missing-generation or self keys are
+// invalid. Error fields are meaningful only with a visible eligible target
+// and aim_known. Never reuse a previous sample on a missing observation.
+struct EngagementSample {
+    ActorKey target{};
+    bool visible = false, eligible = false, aim_known = false, action_ready = false;
+    std::int32_t yaw_error = 0, pitch_error = 0;
+};
+// Synthetic defaults, not calibrated game controller values. The controller
+// emits no look correction inside the inclusive deadband; beyond it the
+// signed correction is clamped to max_look_axis. A game provider must
+// establish its own normalized units and actual application semantics.
+struct EngagementConfig {
+    std::uint16_t deadband = 256;
+    std::uint16_t max_look_axis = 8192;
+};
 // A fresh externally observed planar forward vector. Components are in
 // [-coordinate_limit, coordinate_limit]; scale is irrelevant, (0,0) is
 // invalid when heading_known is true. A missing view is explicit, not a
@@ -51,16 +71,27 @@ struct ViewSample {
     // Independently refreshed live assignment of the current navigation
     // intent (empty if none), not a copy of the requested motion ticket.
     GoalTicket goal{};
+    EngagementSample engagement{};
 };
-enum class ControlGate : std::uint8_t { invalid, neutral, missing_heading, changed_goal, stale_goal, moving };
+enum class ControlGate : std::uint8_t {
+    invalid, neutral, missing_heading, changed_goal, stale_goal, moving,
+    target_missing, target_blocked, aim_missing, aiming, action_waiting, action_ready
+};
 struct LocalControl {
     std::uint64_t session = 0, epoch = 0, tick = UINT64_MAX;
     ActorKey actor{};
     ControlGate gate = ControlGate::invalid;
     // Positive forward follows ViewSample::forward; positive lateral follows
     // its +90 degree perpendicular. These are abstract normalized axes,
-    // NOT game-specific controller values or a view/aim command.
+    // NOT game-specific controller values.
     std::int16_t forward = 0, lateral = 0;
+    // Exclusive with movement: original normalized view corrections or a
+    // one-tick abstract engagement activation. Explicit zero/false on other
+    // gates; target is carried only when visible and eligible. An activation
+    // is not proof of firing, input delivery or any effect in an actual game.
+    ActorKey target{};
+    std::int16_t look_yaw = 0, look_pitch = 0;
+    bool activate = false;
 };
 enum class BridgeStatus : std::uint8_t {
     ok, already_started, bad_request, not_active, bad_frame,
@@ -81,7 +112,8 @@ public:
     MotionBridge(const MotionBridge&) = delete;
     MotionBridge& operator=(const MotionBridge&) = delete;
     BridgeStatus start(const portable::Roster& roster, std::size_t valid_ticks,
-                       const FollowConfig& config = {}) noexcept;
+                       const FollowConfig& config = {},
+                       const EngagementConfig& engagement = {}) noexcept;
     BridgeStatus advance(const GoalPool& pool, const portable::CommandBatch& commands,
                          const NavigationFrame& frame) noexcept;
     void stop() noexcept;
@@ -97,7 +129,9 @@ public:
     // the abstract planar basis. A valid live actor receives either fresh
     // movement or an explicit zero-axis request, including on loss of view,
     // changed/retired goal, hold or expired policy. Invalid/retired actor identity
-    // returns false and clears out. This cannot deliver or release controls.
+    // returns false and clears out. A current authorized engage policy can
+    // request look/activation only with fresh eligible target and aim data.
+    // This cannot deliver/release controls or establish game input semantics.
     bool project_control(const GoalPool& pool, const RoutedMotion& record,
                          const ViewSample& view, LocalControl& out) const noexcept;
     // Recompute with independently refreshed live view/assignment at application time.
@@ -133,6 +167,7 @@ private:
     std::array<bool, bot::max_agents> claimed_{};
     MotionBatch output_{};
     FollowConfig config_{};
+    EngagementConfig engagement_{};
     std::size_t valid_ticks_ = 0;
     std::uint64_t epoch_ = 0, tick_ = 0;
     bool started_ = false, faulted_ = false, published_ = false;
