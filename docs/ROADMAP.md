@@ -177,7 +177,7 @@ title-specific integration claims.
   firing, delivery, cleanup implementation or physical readback yet.
   Continue independent control/perception work only where useful, alongside
   the H0 and documented actual offline provider evidence gates.
-- M3n (local validation): [independent engagement control](../analysis/M3n-engagement-control.md).
+- M3n (host/PPC and native compile/static audit passed): [independent engagement control](../analysis/M3n-engagement-control.md).
   A fresh authorized engage policy can project normalized look corrections
   or an exclusive one-tick activation request for an eligible observed
   target; no implicit target acquisition, game angle/input mapping or actual
@@ -185,7 +185,9 @@ title-specific integration claims.
   claim, including controlled-roster target generation. 450 focused
   projections, 26,311 integrated engagement ticks, 6,031 look corrections,
   2,951 activation claims, 17,329 engagement holds. BXH3 adds separately
-  verified BXC1 control counters and digest. Continue I0/H0 and original
+  verified BXC1 control counters and digest. All six source CI jobs passed
+  on b1b16f1; native archive selections unchanged from M3m.
+  Continue I0/H0 and original
   provider-independent selection/perception and actual effect evidence.
   Prioritize actual console interface evidence and native CI.
   [Portability follow-up](../analysis/M3l-portability-followup.md): GCC/Clang/

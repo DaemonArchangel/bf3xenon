@@ -80,9 +80,28 @@ All 15 sink failures, repeatability, early failure without M/C records,
 and 942 malformed captures were checked locally. The new original report
 glyph requirement is verified. Matching report means consistency only.
 
-## Verification and next gate
-Local full suite and native CI results recorded below. Native build remains
-compile/static-only; no console execution. Actual Frostbite 2 input
+## Verified local and CI results
+make -j2 test, make test-json, make bench, make adapter-object and the
+x86-64 freestanding adapter audit passed. A separate NDEBUG, freestanding,
+no-exceptions/no-RTTI host build produced an identical BXH3 capture.
+Source [b1b16f1](https://github.com/DaemonArchangel/bf3xenon/commit/b1b16f146f096d40c642db6c149cddcf8cfe7033):
+all six jobs passed ([core GCC/Clang/PPC32/PPC64](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53196038790),
+[pinned Xenon workload](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53196038822),
+[native Free60 compile/static audit](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53196038851)).
+Both big-endian Linux jobs report 450 focused projections and all exact
+integrated counts/digests, with BXH3 decoded. Standalone workspace bytes
+85,736 on PPC32 Linux, 90,976 on PPC64 Linux and x86-64; not native runtime
+measurements. Pinned original adapter object retained only memcpy/memset
+runtime helpers, with no writable static state. Native compile verified the
+required symbols, entry and allocated section conversion, original font and
+link-map correlation. Static native load extent 397,824 bytes, up 4,096 from
+M3m. The actual CI map summaries show unchanged selected and retained member
+byte counts for every linked archive (22 direct objects). No new archive
+dependencies observed. Map SHA-256:
+ce2359479f5865aafef5a0408a64b5664def207607840530805f2ba22fae15cf.
+
+## Next gate
+Native build remains compile/static-only; no console execution. Actual Frostbite 2 input
 mapping, target acquisition/perception, session admission, actor lifecycle
 implementation and independent readback remain unresolved, as do H0
 packaging/lifecycle and compatible launcher. The activation request has

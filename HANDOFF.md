@@ -342,5 +342,8 @@ malformed/identity/retirement/expiration checks. Shared integrated workload:
 Python scheduling/perception oracle derives engagement digest
 ded951903295beed. BXH3 (15 lines/556 bytes LF; require version 3) retains
 BXM1 plus new BXC1 report; strict legacy parsing and 942 malformed capture
-cases. Native compile/CI evidence pending. See analysis/M3n-engagement-control.md.
+cases. Local test/test-json/bench and adapter audit passed. Source b1b16f1:
+all six CI jobs green, both PPC Linux reports exact, native ELF/font/map
+audit passed with archive selections and retained bytes unchanged from M3m.
+See analysis/M3n-engagement-control.md.
 No native execution or actual game provider; H0/I0 remain open.
