@@ -360,6 +360,9 @@ all 26,311 engagement ticks through selection (14,935 selected opportunities,
 selected claim digest 3b7a26495476eafc independently derived in Python.
 New BXH4/BXC2 uses same 15 lines/556 LF bytes as BXH3, requires version 4;
 legacy v1/v2/v3 remain explicit historical evidence. See
-analysis/M3o-target-selection.md. Native CI still compile/static-only; no
+analysis/M3o-target-selection.md. Full local suite and adapter audit passed;
+source 0e62486 all six CI jobs green, both PPC reports exact, native static
+audit passed; selected/retained archive members unchanged from M3n.
+Native CI still compile/static-only; no
 physical execution or actual game enumeration, geometry, authority,
 input mapping or readback. H0/I0 remain open.

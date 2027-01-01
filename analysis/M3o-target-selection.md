@@ -76,7 +76,26 @@ v4 and rejects mixed versions, old magic or digest in a new capture.
 The screen guard remains 41 columns and 17 rows; render and console
 runtime unverified. Symbol audit requires selector, perceived projection
 and claim in the original native compile and freestanding adapter.
-Full host and CI results follow.
+## Verified local and CI results
+make -j2 test, make test-json, make bench, make adapter-object and the
+x86-64 freestanding adapter audit passed. 948 malformed capture cases
+rejected. Separate NDEBUG, freestanding, no-exceptions/no-RTTI host
+build produced a byte-identical BXH4 report.
+Source [0e62486](https://github.com/DaemonArchangel/bf3xenon/commit/0e62486d5f6332f823114dd382af3ccad2043099):
+all six jobs passed ([core GCC/Clang/PPC32/PPC64](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53208085237),
+[pinned Xenon workload](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53208085192),
+[native Free60 compile/static audit](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53208085130)).
+Both big-endian Linux jobs reproduced all 5,040 permutations, counts and
+selection digest, with BXH4 decoded. Standalone workspace bytes: 85,752
+PPC32 Linux, 90,992 PPC64 Linux and x86-64; not native runtime
+measurements. Pinned original adapter object reported only memcpy/memset
+runtime helpers, no writable static state. Native compile confirmed the
+required symbols, entry and allocated-section conversion, original font,
+and link-map correlation. Static native load extent 401,920 bytes, up
+4,096 from M3n. Actual CI map summaries match M3n selected and retained
+member byte counts for every linked archive exactly (22 direct objects).
+No additional linked archive dependencies observed. Map SHA-256:
+0e62342c921b89f8ea15d8bef760105aa34a551df8b1eb5ee27c9cc641ec2eed.
 
 ## Next
 H0 (dependency notices/lifecycle/launcher) and I0 (actual compatible local
