@@ -70,10 +70,32 @@ not an authorization to install or launch anything. Hashes identify the
 observed build inputs; they do not authenticate the compiler image's
 source or show that all linked code is safe, reached or properly licensed.
 
-Local synthetic coverage includes 25 rejection cases (wrong identity,
+Local synthetic coverage includes 27 rejection cases (wrong identity,
 missing/duplicate/unknown inputs, changed output, map or SDK evidence,
 source mutation, symlink, and lost or mismatched audit markers).
-The actual CI cross-build must also pass the new identity gate.
+The actual CI cross-build passed the new identity gate (see below).
+
+## First measured build and fixed runtime identity baseline
+
+Commit [eb7dfec](https://github.com/DaemonArchangel/bf3xenon/commit/eb7dfecd6e8efc989dd445e6f8af865986b8f3d5)
+passed all six jobs:
+[core four lanes](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53248441474),
+[pinned Xenon workload](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53248441490),
+[native static build](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53248441655).
+The native job passed all four static checks, and its
+[text-only artifact](https://github.com/DaemonArchangel/bf3xenon/actions/runs/53248441655/artifacts/18444863999)
+contains the new provenance output. The actual log reports 27 LOAD inputs
+(17 original objects, five CRT objects, five archives), 18 reviewed source
+identities, relative entry 45,568 and 401,920 load-memory bytes. No binary
+was published. The observed immutable compiler image config matches the
+independently retrieved M2f OCI config. The six compiler-image-provided
+runtime inputs (four archives, two CRT objects) now have exact expected
+SHA-256 baselines in the host checker, so a valid-looking but different
+compiler config or runtime file rejects instead of silently changing the
+candidate. The original objects and separately built public SDK archive
+are identified per-build rather than frozen to a previous program.
+This remains a byte identity baseline, not proof of runtime source
+correspondence or redistribution approval.
 
 ## Next gates
 

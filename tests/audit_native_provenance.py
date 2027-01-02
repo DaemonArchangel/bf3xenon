@@ -11,6 +11,17 @@ from generate_probe_font import make_font
 
 UPSTREAM = "261b721f15cb83dbe5d875c07b06130dfc298cc4"
 IMAGE = "docker.io/free60/toolchain@sha256:e22e7f62f110b7cda0ea85d7f581ce4b0efaed58af9b81371ff975fa99616b49"
+# OCI config previously independently checked in M2f; the runtime input
+# digests below are from M2l's actual isolated build (not source clearance).
+IMAGE_ID = "sha256:f5569425d9ec1623db52e06d3409b327b2fca6ca7c47f2ec5ba7fad8c398d871"
+RUNTIME_SHA256 = {
+    "libstdc++.a": "bbe2807ec706bf91f9dd886731fc3c6bbe5a41c80a9181f4001e516813ef55a2",
+    "crtbeginT.o": "c21c23833ccc532584465b36e12ec89c042084c3a4c7be8eae00e9ba0560d230",
+    "crtend.o": "1fe3d26880d425eb2589882cf39ae0a95878c2c9fe3238ae9a73e233072756d5",
+    "libgcc.a": "72fde6d1263df347bc5470edaebebe555a274d46b6ca7d4173c4dce331fd090d",
+    "libc.a": "efa4f4cc567c26a7c9e66395782b1fdbe5111f2938e539388ae3251924a05fcb",
+    "libm.a": "750248c081817a9c5314394b4500a4a4c10375ee300e2306c2093e0ab849abb4",
+}
 SOURCE_BLOBS = {
     "libxenon/startup/xenon/crt1.c": "36e0917c2fe31f03a1cc68d876cf6941ecfa8206",
     "libxenon/startup/xenon/startup_from_xell.S": "6e856052b700b0c8e3333ce14004b53c59cee56c",
@@ -104,7 +115,7 @@ def correlate(build, root, commit):
     require(named_value(receipt,"upstream_commit") == UPSTREAM, "wrong source pin")
     require(named_value(receipt,"compiler_image") == IMAGE, "wrong compiler pin")
     image_id = named_value(receipt,"image_id")
-    require(re.fullmatch("sha256:"+HASH, image_id) is not None, "invalid compiler image ID")
+    require(image_id == IMAGE_ID, "unexpected compiler image config identity")
     audit_text = read("audit.txt")
     audit = decode_report(audit_text, PASS)
     map_text = read("link-map.txt", MAX_FILE)
@@ -124,6 +135,9 @@ def correlate(build, root, commit):
             "PASS: exact original diagnostic font in linked and converted images: "+font,
             "wrong original diagnostic font receipt")
     inputs = input_receipt(read("link-inputs.txt"), members)
+    runtime = {PurePosixPath(path).name: digest for path,digest in inputs.items()
+               if path.startswith("/usr/local/xenon/")}
+    require(runtime == RUNTIME_SHA256, "pinned compiler runtime input changed")
     for path in ("/output/sdk/xenon/lib/crt1.o","/output/sdk/xenon/lib/crti.o",
                  "/output/sdk/xenon/lib/crtn.o","/output/sdk/usr/lib/libxenon.a"):
         require(inputs[path] == recorded_hash(receipt,path), "SDK link input differs from build receipt")

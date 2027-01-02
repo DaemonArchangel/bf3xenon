@@ -371,13 +371,16 @@ M2l: actual native LOAD-input SHA-256 inventory with strict static receipt
 correlation; all original objects, SDK/compiler CRTs and runtime archives
 identified, including selected/read-but-unretained inputs. 18 reviewed
 pinned public SDK source/build/notice blobs verified by Git blob and raw
-SHA-256. 25 malformed identity/evidence cases rejected locally. Source
+SHA-256. 27 malformed identity/evidence cases rejected locally. Source
 review confirms normal XeLL-specific entry and runtime exit, including
 hardware/driver shutdown, possible reload/reboot or busy-thread loop;
 automatic video mode selection can access platform configuration. The
 original program requests no persistent writes; upstream interactions are
 not validated on the console. See analysis/M2l-native-provenance.md.
 Text provenance only, no deployable candidate, no native execution.
+First M2l build eb7dfec all six jobs green; native log confirms 27 LOAD
+inputs, 18 source identities and 401,920 load bytes. The six immutable
+compiler runtime input hashes and M2f OCI config ID now form an exact baseline.
 Remaining H0: transitive runtime source/notice provenance and existing
 launcher compatibility; verify native lifecycle in H1 only with owner
 approval. I0 actual title provider/local authority still unverified.

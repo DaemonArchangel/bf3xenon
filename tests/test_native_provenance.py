@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory() as tmp:
     member_text = json.dumps(m)+"\n"+p.MAP_PASS+"\n"
     write("link-members.txt",member_text)
     receipt = (f"project_commit={commit}\nupstream_commit={p.UPSTREAM}\ncompiler_image={p.IMAGE}\n"
-               +"image_id=sha256:"+"a"*64+"\n"+
+               +f"image_id={p.IMAGE_ID}\n"+
                "".join(f"{digest[n]}  {n}\n" for n in crt[:3]+arch[:1])+
                "".join(f"{p.sha((build/n).read_bytes())}  build/native-candidate/{n}\n"
                        for n in ("native-probe.elf","native-probe.elf32","link-map.txt")))
@@ -72,7 +72,9 @@ with tempfile.TemporaryDirectory() as tmp:
     write("link-inputs.txt",inputs)
     font = "PASS: exact original diagnostic font in linked and converted images: "+p.sha(p.make_font())+"\n"
     write("font-audit.txt",font)
-    with patch.object(p,"source_receipt",return_value={"reviewed":{"git_blob":"1"*40}}):
+    runtime = {Path(n).name:digest[n] for n in names if n.startswith("/usr/local/xenon/")}
+    with patch.object(p,"source_receipt",return_value={"reviewed":{"git_blob":"1"*40}}), \
+         patch.object(p,"RUNTIME_SHA256",runtime):
         def check():
             return p.correlate(build, build, commit)
         manifest = check()
@@ -89,6 +91,7 @@ with tempfile.TemporaryDirectory() as tmp:
         change("receipt.txt",receipt,receipt.replace(p.IMAGE,"unknown"))
         change("receipt.txt",receipt,receipt+f"project_commit={commit}\n")
         change("receipt.txt",receipt,receipt.replace("image_id=sha256:", "image_id="))
+        change("receipt.txt",receipt,receipt.replace(p.IMAGE_ID,"sha256:"+"b"*64))
         change("receipt.txt",receipt,receipt.replace(p.sha(linked),"0"*64))
         change("receipt.txt",receipt,receipt+f"{p.sha(linked)}  build/native-candidate/native-probe.elf\n")
         change("receipt.txt",receipt,receipt.replace(digest[crt[0]],"0"*64))
@@ -96,6 +99,7 @@ with tempfile.TemporaryDirectory() as tmp:
         change("link-inputs.txt",inputs,inputs.replace(inputs.splitlines()[0]+"\n",""))
         change("link-inputs.txt",inputs,inputs+"0"*64+"  ./unknown.o\n")
         change("link-inputs.txt",inputs,inputs.replace(digest[crt[0]],"0"*64))
+        change("link-inputs.txt",inputs,inputs.replace(digest[arch[1]],"0"*64))
         change("link-members.txt",member_text,member_text.replace(m["map_sha256"],"0"*64))
         change("link-members.txt",member_text,member_text.replace(p.MAP_PASS,"FAIL"))
         change("audit.txt",audit,audit.replace(p.PASS,"FAIL"))
