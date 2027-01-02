@@ -41,6 +41,19 @@ xenon-g++ $flags -static -no-pie -B"$sdk/xenon/lib/" \
     -Wl,--gc-sections -Wl,--no-undefined -Wl,-Map,native-probe.map \
     -n -T "$sdk/app.lds" ./*.o -Wl,--start-group -lxenon -lm -lc -lgcc -Wl,--end-group \
     -o native-probe.elf
+# Every LOAD input, including zero-contribution archives and compiler CRT,
+# must be identified from the actual link map rather than compiler guesses.
+# Paths are restricted to original local objects and isolated SDK/compiler.
+awk '/^LOAD / { print $2 }' native-probe.map | sort -u > link-inputs.list
+while IFS= read -r path; do
+    actual=$(readlink -f "$path")
+    case "$path:$actual" in
+        ./*.o:"$out"/*.o|/output/sdk/*:/output/sdk/*|/usr/local/xenon/*:/usr/local/xenon/*) ;;
+        *) echo "unexpected link input" >&2; exit 1 ;;
+    esac
+    test -f "$actual"
+    sha256sum "$path"
+done < link-inputs.list > link-inputs.txt
 # Upstream devkitxenon/rules describes this launch-image conversion.
 xenon-objcopy -O elf32-powerpc --adjust-vma 0x80000000 native-probe.elf native-probe.elf32
 xenon-strip native-probe.elf32

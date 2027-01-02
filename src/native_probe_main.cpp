@@ -1,5 +1,7 @@
 // Standalone Free60 homebrew candidate only. Never linked into a retail title.
-// No flash, storage, networking, keys, executable patching or clock changes.
+// Original main requests no persistent storage writes, networking, keys,
+// executable patching or clock changes. Public SDK display/exit may interact
+// with hardware and existing launcher storage; see M2l lifecycle review.
 #include "bf3xenon/standalone_probe.hpp"
 #include <console/console.h>
 #include <xenos/xenos.h>

@@ -215,3 +215,10 @@ Offline scope is a working assumption based on the repository objective; no
 console deployment has been performed. Project license remains undecided.
 No modification of retail XEX files or copyrighted gameplay reconstruction is
 part of this checkpoint.
+
+- M2l: [native lifecycle review and provenance correlation](../analysis/M2l-native-provenance.md).
+  Identify every actual loaded original/SDK/compiler input, verify output
+  receipts and 18 pinned public source blobs. No candidate binary upload.
+  Upstream normal exit may reload XeLL/reboot/stop; actual installed loader
+  compatibility, runtime source/notice provenance and H1 execution remain
+  unverified. The real I0 provider gate is independent.

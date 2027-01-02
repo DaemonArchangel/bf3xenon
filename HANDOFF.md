@@ -366,3 +366,18 @@ audit passed; selected/retained archive members unchanged from M3n.
 Native CI still compile/static-only; no
 physical execution or actual game enumeration, geometry, authority,
 input mapping or readback. H0/I0 remain open.
+
+M2l: actual native LOAD-input SHA-256 inventory with strict static receipt
+correlation; all original objects, SDK/compiler CRTs and runtime archives
+identified, including selected/read-but-unretained inputs. 18 reviewed
+pinned public SDK source/build/notice blobs verified by Git blob and raw
+SHA-256. 25 malformed identity/evidence cases rejected locally. Source
+review confirms normal XeLL-specific entry and runtime exit, including
+hardware/driver shutdown, possible reload/reboot or busy-thread loop;
+automatic video mode selection can access platform configuration. The
+original program requests no persistent writes; upstream interactions are
+not validated on the console. See analysis/M2l-native-provenance.md.
+Text provenance only, no deployable candidate, no native execution.
+Remaining H0: transitive runtime source/notice provenance and existing
+launcher compatibility; verify native lifecycle in H1 only with owner
+approval. I0 actual title provider/local authority still unverified.

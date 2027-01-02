@@ -25,9 +25,13 @@ passed, including after the PPC64 portability correction. M2j
 [dependency review](../analysis/M2j-native-dependency-review.md) distinguishes
 selected and retained archive members and replaces the upstream font in the
 isolated build. The new candidate also passed compile, link-map and exact
-font-byte checks. H0 remains open: complete linked dependency notices,
-normal SDK lifecycle review and verify an existing compatible launcher
-before distributing or executing a package. The old callable ELFs remain
+font-byte checks. M2l adds a [native lifecycle and provenance review](../analysis/M2l-native-provenance.md):
+all distinct actual linker LOAD objects/archives, reviewed source identities
+and output hashes are correlated in a text-only receipt. Public SDK startup
+is XeLL-specific and normal exit can reload XeLL, reboot or stop on a busy
+thread; video selection may read configuration storage. H0 remains open:
+complete linked runtime dependency source/notice provenance and verify an
+existing compatible launcher before distributing or executing a package. The old callable ELFs remain
 invalid for deployment.
 
 M2k expands the bulk report to BXH2, including the complete original

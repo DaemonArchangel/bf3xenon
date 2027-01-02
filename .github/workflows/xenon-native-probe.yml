@@ -6,6 +6,8 @@ on:
       - 'tests/build_native_candidate.sh'
       - 'tests/audit_native_candidate.py'
       - 'tests/audit_native_link_map.py'
+      - 'tests/audit_native_provenance.py'
+      - 'tests/test_native_provenance.py'
       - 'tests/generate_probe_font.py'
       - 'src/native_probe_main.cpp'
       - 'src/standalone_probe.cpp'
@@ -112,6 +114,10 @@ jobs:
           test "$(stat -c '%s' "$map")" -gt 0
           test "$(stat -c '%s' "$map")" -le 16777216
           cp -- "$map" "$build/link-map.txt"
+          inputs="$output/product/link-inputs.txt"
+          test -f "$inputs" && test ! -L "$inputs"
+          test "$(stat -c '%s' "$inputs")" -le 1048576
+          cp -- "$inputs" "$build/link-inputs.txt"
           sha256sum "$build/native-probe.elf" "$build/native-probe.elf32" "$build/link-map.txt" >> "$build/receipt.txt"
       - name: Check entry, load extent and exact conversion identity
         shell: bash
@@ -121,6 +127,7 @@ jobs:
           python3 tests/audit_native_candidate.py "$build/native-probe.elf" "$build/native-probe.elf32" | tee "$build/audit.txt"
           python3 tests/audit_native_link_map.py "$build/link-map.txt" "$build/audit.txt" | tee "$build/link-members.txt"
           python3 tests/generate_probe_font.py verify "$build/native-probe.elf" "$build/native-probe.elf32" | tee "$build/font-audit.txt"
+          python3 tests/audit_native_provenance.py "$build" upstream-free60 "$(git rev-parse HEAD)" | tee "$build/provenance.txt"
           readelf -h -l "$build/native-probe.elf" "$build/native-probe.elf32" > "$build/elf.txt"
       - uses: actions/upload-artifact@v4
         if: always()
